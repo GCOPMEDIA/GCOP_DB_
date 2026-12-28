@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}No access{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<section class="card empty"><h1>You don't have access to this page</h1><p class="muted">If you need it, ask an administrator to add you to the right group.</p>
+<div class="actions"><a class="btn" href="{% url 'dashboard' %}">Go to the dashboard</a></div></section>
+{% endblock %}

@@ -1,226 +1,35 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/smoothness/jquery-ui.css">
-    <title>Member Form</title>
-    {% load static %}
-
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        body {
-            background: url("{% static 'images/logo.png' %}") no-repeat center center fixed;
-            background-size: contain;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        body::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(102, 51, 153, 0.7);
-            z-index: 0;
-        }
-
-        .container {
-            background: rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(10px);
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            width: 100%;
-            max-width: 500px;
-            padding: 30px;
-            text-align: center;
-            z-index: 1;
-            position: relative;
-            animation: fadeIn 0.8s ease-in-out;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        h2 {
-            color: white;
-            font-weight: 600;
-            margin-bottom: 20px;
-        }
-
-        form {
-            text-align: left;
-            margin-top: 20px;
-        }
-
-        .form {
-            width: 100%;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            background: rgba(255, 255, 255, 0.3);
-            color: black;
-            transition: background 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        input::placeholder {
-            color: rgba(255, 255, 255, 0.7);
-        }
-
-        input:focus {
-            background: rgba(255, 255, 255, 0.4);
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-        }
-
-        .button-container {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
-        button {
-            flex: 1;
-            padding: 12px;
-            background: #663399;
-            color: white;
-            font-weight: 500;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.3s ease-in-out;
-        }
-
-        button.previous {
-            background: #6c757d;
-        }
-
-        button:hover {
-            opacity: 0.9;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h2>
-            {% if step == '1' %} Step 1: Member's Personal Details
-            {% elif step == '2' %} Step 2: Further Details
-            {% elif step == '3' %} Child Details - {{ child_index }} of {{ request.session.number_of_children }}
-            {% elif step == '4' %} Father Details
-            {% elif step == '5' %} Mother Details
-            {% elif step == '6' %} Close Relatives - {{ survivor_index }} of {{ request.session.number_of_survivors }}
-            {% elif step == 'spouse' %} Spouse Details
-            {% endif %}
-        </h2>
-
-        <form method="post" action="">
-            {% csrf_token %}
-            <div class="form">
-                {{ form.as_p }}
-            </div>
-
-            <input type="hidden" name="step" value="{{ step }}">
-
-            <div class="button-container">
-                {% if step != '1' %}
-                    <button type="button" class="previous" onclick="goToPreviousStep()">Previous</button>
-                {% endif %}
-                <button type="submit">Next</button>
-            </div>
-        </form>
+{% extends "base.html" %}{% load static %}
+{% block title %}Register member{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div><p class="muted">Register member</p><h1 id="step-title" tabindex="-1">Personal details</h1></div>
+{% include "_progress.html" with stage=1 %}
+<noscript><p class="notice error">This form needs JavaScript. Please turn it on in your browser.</p></noscript>
+<p id="restored" class="notice" hidden>These are your unsaved answers from earlier in this tab. For a different person, press Clear form.</p>
+<p id="problem" class="notice error" role="alert" hidden></p>
+<form id="registration" class="stack" method="post" action="{% url 'user_form' %}" data-user="{{ user.pk }}" autocomplete="off" novalidate>
+    {% csrf_token %}
+    <section class="card" data-stage="1"><div class="fields">{% for field in details %}{% include "_field.html" %}{% endfor %}</div></section>
+    <section class="card" data-stage="2" hidden><div class="fields">{% for field in further %}{% include "_field.html" %}{% endfor %}</div></section>
+    <div class="stack" data-stage="3" hidden>
+        <p id="no-relatives" class="card">No relatives to add for this member. Press Next to review.</p>
+        <fieldset id="spouse" class="card part" disabled hidden><h2>Spouse</h2><div class="fields">{% for field in spouse %}{% include "_field.html" %}{% endfor %}</div></fieldset>
+        <div id="child-list" class="stack"></div>
+        <fieldset id="father" class="card part" disabled hidden><h2>Father</h2><div class="fields">{% for field in father %}{% include "_field.html" %}{% endfor %}</div></fieldset>
+        <fieldset id="mother" class="card part" disabled hidden><h2>Mother</h2><div class="fields">{% for field in mother %}{% include "_field.html" %}{% endfor %}</div></fieldset>
+        <div id="relative-list" class="stack"></div>
     </div>
-
-<!-- Include jQuery (if not already included) -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- Use Select2 for a better dropdown experience -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
-
-<script>
-    $(document).ready(function() {
-        $('.multi-dropdown').select2({
-            placeholder: "Select groups",
-            allowClear: true
-        });
-    });
-</script>
-
+    <div class="stack" data-stage="4" hidden>
+        <p>Nothing is saved until you press <strong>Save member</strong>.</p>
+        <div id="review" class="stack"></div>
     </div>
-
-    <script>
-        // Function to navigate to the previous step
-        function goToPreviousStep() {
-            const currentStep = "{{ step }}";
-            let previousStepUrl = "";
-
-            if (currentStep === '2') {
-                previousStepUrl = "{% url 'user_form' %}";
-            } else if (currentStep === '3') {
-                // Ensure child_index is valid
-                const childIndex = parseInt("{{ child_index }}") - 1;
-                if (childIndex >= 1) {
-                    previousStepUrl = "{% url 'child_details' child_index=1 %}".replace("1", childIndex);
-                } else {
-                    previousStepUrl = "{% url 'further_questions' %}";
-                }
-            } else if (currentStep === '4') {
-                // Ensure number_of_children is valid
-                const numChildren = parseInt("{{ request.session.number_of_children }}");
-                if (numChildren >= 1) {
-                    previousStepUrl = "{% url 'child_details' child_index=1 %}".replace("1", numChildren);
-                } else {
-                    previousStepUrl = "{% url 'further_questions' %}";
-                }
-            } else if (currentStep === '5') {
-                previousStepUrl = "{% url 'father_details' %}";
-            } else if (currentStep === '6') {
-                // Ensure survivor_index is valid
-                const survivorIndex = parseInt("{{ survivor_index }}") - 1;
-                if (survivorIndex >= 1) {
-                    previousStepUrl = "{% url 'survivor_details' survivor_index=1 %}".replace("1", survivorIndex);
-                } else {
-                    previousStepUrl = "{% url 'mother_details' %}";
-                }
-            } else if (currentStep === 'spouse') {
-                previousStepUrl = "{% url 'further_questions' %}";
-            }
-
-            if (previousStepUrl) {
-                window.location.href = previousStepUrl;
-            }
-        }
-    </script>
-</body>
-</html>
+    <div class="actions form-actions">
+        <button id="previous" class="btn secondary" type="button" hidden>Previous</button>
+        <button id="next" class="btn">Next</button>
+        <button id="restart" class="btn secondary" type="button">Clear form</button>
+    </div>
+</form>
+<template id="child-template"><fieldset class="card part"><h2>Child __n__</h2><div class="fields">{% for field in child %}{% include "_field.html" %}{% endfor %}</div></fieldset></template>
+<template id="relative-template"><fieldset class="card part"><h2>Close relative __n__</h2><div class="fields">{% for field in relative %}{% include "_field.html" %}{% endfor %}</div></fieldset></template>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/register.js' %}"></script>{% endblock %}

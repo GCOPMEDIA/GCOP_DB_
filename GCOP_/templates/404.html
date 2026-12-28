@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<section class="card empty"><h1>We couldn't find that page</h1><p class="muted">The member may have been removed, or the address may be wrong.</p>
+<div class="actions"><a class="btn" href="{% url 'dashboard' %}">Go to the dashboard</a></div></section>
+{% endblock %}

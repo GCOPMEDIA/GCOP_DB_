@@ -5,6 +5,11 @@ from .models import *
 # import base64
 
 
+import os
+import tempfile
+import uuid
+
+from django.db import transaction
 from django.http import JsonResponse
 from django.core.exceptions import ObjectDoesNotExist
 
@@ -16,131 +21,56 @@ def church_id(id_):
         l = len_
     return f"GCOP-{l}"
 
-def member_entry(data):
+# Saves the whole registration, or nothing if any part fails
+@transaction.atomic(savepoint=False)
+def member_entry(details, further, relatives, registered_by):
+    """Save a new member. relatives is a list of (relationship, answers, prefix)."""
+    member = Member.objects.create(
+        f_name=details['first_name'],
+        l_name=details['other_name'],
+        date_of_birth=details['date_of_birth'],
+        phone_number=details['phone'] or None,  # blank must be NULL: numbers are unique
+        address=details['address'],
+        hometown=details['hometown'],
+        gender=details['gender'],
+        marital_status=further['marital_status'],
+        date_joined=further['date_joined'],
+        emergency_num=details['emergency'],
+        occupation=details['occupation'],
+        nxt_of_kin=details['nxt_of_kin'],
+        place_of_residence=details['place_of_residence'],
+        welfare_card_num=further['welfare_card_number'],
+        tithe_card_num=further['tithe_card_number'],
+        history=details['history'],
+        baptism_status=details['baptism'] == 'True',
+        baptist_at_gcop=details['baptist_at_gcop'] == 'True',
+        church_branch=Branches.objects.get(branch_name=further['church_branch']),
+        registered_by=registered_by,
+    )
+    # The number the QR scanner looks up. It contains the new member's ID.
+    Member.objects.filter(pk=member.pk).update(church_id=church_id(member.pk))
 
-    # Check for existing phone number
-
-
-            if data["first_name"]:
-                m = Member(
-                    f_name=data['first_name'],
-                    l_name=data['other_name'],
-                    date_of_birth=data['date_of_birth'],
-                    phone_number=data['phone'],
-                    address=data['address'],
-                    hometown=data['hometown'],
-                    gender=data['gender'],
-                    marital_status=data['marital_status'],
-                    date_joined=data['date_joined'],
-                    emergency_num=data['emergency'],
-                    occupation=data['occupation'],
-                    nxt_of_kin=data['nxt_of_kin'],
-                    place_of_residence=data['place_of_residence'],
-                    welfare_card_num=data['welfare_card_number'],
-                    tithe_card_num=data['tithe_card_number'],
-                    history=data['history'],
-                    baptism_status=data['baptism'],
-                    baptist_at_gcop=data['baptist_at_gcop'],
-                    registered_by=data['registered_by']
-                )
-                m.save()
-        
-                church_branch = Branches.objects.get(branch_name=data['church_branch'])
-                m.church_branch = church_branch
-                m.save()
-
-            # Save positions
-            for p in (data['position']).split(','):
-                position = ChurchPositions(position_name=p, member=m)
-                position.save()
-
-            # Save groups
-            for g in data['group_name']:
-                group = Groups.objects.get(group_id=int(g))
-                jgroup = Joinedgroups(group=group, member=m)
-                jgroup.save()
-
-            # Save parents
-            if data['parent_status'] == 'Both':
-                f = Relations(
-                    f_name=data['father_first_name'],
-                    l_name=data['father_other_name'],
-                    phone_number=data['father_phone_number'],
-                    relationship='Father',
-                    is_member=data['father_is_member'],
-                    member_id=m.member_id
-                )
-                f.save()
-
-                mother = Relations(
-                    f_name=data['mother_first_name'],
-                    l_name=data['mother_other_name'],
-                    phone_number=data['mother_phone_number'],
-                    relationship='Mother',
-                    is_member=data['mother_is_member'],
-                    member_id=m.member_id
-                )
-                mother.save()
-            elif data['parent_status'] == 'Only Father':
-                f = Relations(
-                    f_name=data['father_first_name'],
-                    l_name=data['father_other_name'],
-                    phone_number=data['father_phone_number'],
-                    relationship='Father',
-                    is_member=data['father_is_member'],
-                    member_id=m.member_id
-                )
-                f.save()
-            elif data['parent_status'] == 'Only Mother':
-                mother = Relations(
-                    f_name=data['mother_first_name'],
-                    l_name=data['mother_other_name'],
-                    phone_number=data['mother_phone_number'],
-                    relationship='Mother',
-                    is_member=data['mother_is_member'],
-                    member_id=m.member_id
-                )
-                mother.save()
-
-            # Save children
-            for c in range(data['number_of_children']):
-                cd = data[f"child_{c + 1}"]
-                cc = Relations(
-                    f_name=cd['child_first_name'],
-                    l_name=cd['child_other_name'],
-                    phone_number=cd['child_phone_number'],
-                    relationship='Child',
-                    is_member=cd['child_is_member'],
-                    member_id=m.member_id
-                )
-                cc.save()
-
-            # Save survivors
-            for s in range(data['number_of_survivors']):
-                sd = data[f"survivor_{s + 1}"]
-                cc = Relations(
-                    f_name=sd['survivor_first_name'],
-                    l_name=sd['survivor_other_name'],
-                    phone_number=sd['survivor_phone_number'],
-                    relationship='Close Relative',
-                    is_member=sd['survivor_is_member'],
-                    member_id=m.member_id
-                )
-                cc.save()
-
-            # Save spouse
-            if data['marital_status'] == 'married':
-                sp = Relations(
-                    f_name=data['spouse_first_name'],
-                    l_name=data['spouse_other_name'],
-                    phone_number=data['spouse_phone_number'],
-                    relationship='Spouse',
-                    is_member=data['spouse_is_member'],
-                    member_id=m.member_id
-                )
-                sp.save()
-
-            return JsonResponse({"status": "success", "message": "Member saved successfully."})
+    # One database call per table, however many rows there are
+    ChurchPositions.objects.bulk_create(
+        ChurchPositions(position_name=name.strip()[:100], member=member)
+        for name in further['position'].split(',')
+        if name.strip()
+    )
+    Joinedgroups.objects.bulk_create(
+        Joinedgroups(group_id=int(group), member=member) for group in further['group_name']
+    )
+    Relations.objects.bulk_create(
+        Relations(
+            f_name=answers[f'{start}_first_name'],
+            l_name=answers[f'{start}_other_name'],
+            phone_number=answers[f'{start}_phone_number'],
+            is_member=answers[f'{start}_is_member'] == 'True',
+            relationship=relationship,
+            member_id=member.pk,
+        )
+        for relationship, answers, start in relatives
+    )
+    return member
 
 
 
@@ -176,7 +106,7 @@ def get_member(f_name, l_name, phone_num):
         return None
 
 
-from fpdf import FPDF
+from .pdf import LOGO, ChurchPDF
 from jinja2 import Environment, FileSystemLoader
 from .models import Member, Relations, ChurchPositions, Branches, Groups, Joinedgroups
 import requests
@@ -272,10 +202,10 @@ def print_pdf(member_id):
         # Remove all "N/A" values
         data = {k: v for k, v in data.items() if v != "N/A"}
 
-        class PDF(FPDF):
+        class PDF(ChurchPDF):
             def header(self):
                 # Set watermark on every page
-                self.set_font("Arial", style='B', size=50)
+                self.set_font("DejaVu", style='B', size=50)
                 self.set_text_color(200, 200, 200)  # Light gray
                 self.rotate(45, x=30, y=150)  # Rotate text diagonally
                 self.text(30, 150, "Property of G.C.O.P")  # Watermark text
@@ -286,7 +216,7 @@ def print_pdf(member_id):
         pdf.add_page()
 
         # Title
-        pdf.set_font("Arial", style='B', size=16)
+        pdf.set_font("DejaVu", style='B', size=16)
         pdf.set_xy(35, 10)  # Move title closer to the right, near the logo
         pdf.multi_cell(120, 10, "God's Church Of Peace\nMEMBERSHIP FORM", align='C')
 
@@ -295,26 +225,27 @@ def print_pdf(member_id):
             response = requests.get(image_url)
             if response.status_code == 200:
                 img = Image.open(BytesIO(response.content))
-                local_image_path = f"temp_{member_id}.jpg"
+                local_image_path = os.path.join(tempfile.gettempdir(), f"gcop_{uuid.uuid4().hex}.jpg")
                 img.save(local_image_path)
                 pdf.image(local_image_path, x=160, y=10, w=50, h=45)  # Top-right corner
+                os.remove(local_image_path)
                 pdf.ln(20)
-        pdf.image("GCOP_/logo.png", x=10, y=10, w=20, h=20)  # Adjust width & height as needed
+        pdf.image(LOGO, x=10, y=10, w=20, h=20)  # Adjust width & height as needed
 
         # Add watermark
 
         # Reset text color for main content
         pdf.set_text_color(0, 0, 0)  # Black text for main content
-        pdf.set_font("Arial", size=12)  # Reset font size if needed
+        pdf.set_font("DejaVu", size=12)  # Reset font size if needed
 
         # Details Section
-        pdf.set_font("Arial", size=10)
+        pdf.set_font("DejaVu", size=10)
         for field, value in data.items():
             if field not in ["title", "image_path"]:
-                pdf.set_font("Arial", style='B', size=10)
+                pdf.set_font("DejaVu", style='B', size=10)
                 pdf.cell(80, 8, f"{field.replace('_', ' ').upper()}:", border=0)
 
-                pdf.set_font("Arial", size=10)
+                pdf.set_font("DejaVu", size=10)
                 clean_value = " ".join(value.replace("\xa0", " ").split())  # Fix spaces
                 pdf.multi_cell(100, 8, clean_value, align='L')  # Ensure proper alignment
 
@@ -322,7 +253,7 @@ def print_pdf(member_id):
 
         # Pastor Signature Section
         pdf.ln(10)
-        pdf.set_font("Arial", style='B', size=12)
+        pdf.set_font("DejaVu", style='B', size=12)
         pdf.cell(80, 8, "PASTOR'S NAME:", border=0)
         pdf.cell(100, 8, "_____________________")
         pdf.ln(10)
@@ -330,7 +261,8 @@ def print_pdf(member_id):
         pdf.cell(100, 8, "_____________________")
 
         # Save the PDF
-        output_path = f"output_{member_id}.pdf"
+        # A new name each time, so two people downloading at once can't clash
+        output_path = os.path.join(tempfile.gettempdir(), f"gcop_{uuid.uuid4().hex}.pdf")
         pdf.output(output_path)
         print(f"PDF generated successfully! Saved as {output_path}")
         return output_path

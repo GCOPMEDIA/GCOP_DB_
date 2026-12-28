@@ -1,0 +1,66 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}GCOP{% endblock %} · GCOP Members</title>
+    <link rel="icon" href="{% static 'images/logo.png' %}">
+    <script>
+        // Before the page draws, so it never flashes the wrong theme
+        (function () {
+            const device = matchMedia("(prefers-color-scheme: dark)");
+            function saved() { try { return localStorage.getItem("theme"); } catch (e) { return null; } }
+            function apply() {
+                const theme = saved() || (device.matches ? "dark" : "light");
+                document.documentElement.dataset.theme = theme;
+                document.querySelectorAll(".theme-toggle").forEach(b => b.setAttribute("aria-pressed", theme === "dark"));
+            }
+            apply();
+            device.addEventListener("change", apply);
+            addEventListener("storage", apply);
+            document.addEventListener("DOMContentLoaded", apply);
+            document.addEventListener("click", function (event) {
+                if (!event.target.closest(".theme-toggle")) return;
+                const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+                try { localStorage.setItem("theme", next); } catch (e) {}
+                apply();
+                document.documentElement.dataset.theme = next;
+            });
+        })();
+    </script>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="{% url 'dashboard' %}" aria-label="GCOP Members dashboard">
+                <img src="{% static 'images/logo.png' %}" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">{{ user.get_full_name|default:user.username }}</span>
+                {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+                <form method="post" action="{% url 'logout' %}" onsubmit="try { sessionStorage.clear() } catch (e) {}">{% csrf_token %}<button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            {% for item in menu %}<a href="{% url item.url %}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% endfor %}
+        </nav>
+    </header>
+{% else %}
+    <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+{% endif %}
+<main id="content" class="{% block main_class %}{% endblock %}">
+    {% for message in messages %}
+        <p class="notice {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+</main>
+<script>document.querySelector(".menu [aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" });</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

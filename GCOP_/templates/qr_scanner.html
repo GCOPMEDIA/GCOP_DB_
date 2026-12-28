@@ -1,348 +1,89 @@
-<!DOCTYPE html>
-<html lang="en" style="background: rgba(102, 51, 153, 0.7);">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Code Scanner</title>
-    {% load static %}
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <style>
-        /* General Styles */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', sans-serif;
-        }
+{% extends "base.html" %}{% load static %}
+{% block title %}Scan QR{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div><h1>Scan a member's card</h1><p class="muted">Hold the QR code inside the frame to record attendance.</p></div>
+<section class="card">
+    <div id="reader"></div>
+    <p id="result" class="notice" role="status">Ready to scan</p>
+    <div class="actions"><button id="scan-again" class="btn" type="button" hidden>Scan next card</button><a href="{% url 'attendance' %}">See today's attendance</a></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/vendor/html5-qrcode-2.3.8.min.js' %}"></script>
+<script>
+    const result = document.getElementById("result");
+    const again = document.getElementById("scan-again");
+    let scanner, busy = false;
 
-        /* Background with overlay */
-        body {
-            background: url("{% static 'images/logo.png' %}") no-repeat center center fixed;
-            background-size: contain;
-            height: 100vh;
-            width: 100vw;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 0;
-            padding: 0;
+    // Message and sound happen together, once, when the outcome is known
+    function show(text, kind, sound) {
+        result.textContent = text;
+        result.className = "notice " + kind;
+        if (sound) {
+            beep(sound);
         }
+    }
 
-        /* Dark overlay for contrast */
-        body::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(102, 51, 153, 0.7); /* Rebeccapurple overlay */
-            z-index: 0;
-        }
-
-        /* Glassmorphism Scanner Container */
-        .scanner-container {
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(12px);
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            width: 100%;
-            max-width: 450px;
-            padding: 30px;
-            text-align: center;
-            z-index: 1;
-            position: relative;
-            animation: fadeIn 0.8s ease-in-out;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        /* Scanner Box */
-        .scanner-box h2 {
-            color: white;
-            font-size: 26px;
-            margin-bottom: 15px;
-            font-weight: 600;
-        }
-
-        .scanner-box p {
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 14px;
-            margin-bottom: 25px;
-        }
-
-        /* Scanner Element */
-        #reader {
-            width: 100%;
-            margin: 0 auto;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            transition: all 0.3s ease;
-        }
-
-        #reader:hover {
-            border-color: rgba(255, 255, 255, 0.5);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-        }
-
-        /* Result Container */
-        #result-container {
-            margin: 25px 0 15px;
-            padding: 20px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.1);
-            min-height: 80px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            opacity: 0;
-            transform: translateY(20px);
-            transition: all 0.4s ease-out;
-            visibility: hidden;
-            border-left: 4px solid transparent;
-        }
-
-        #result-container.visible {
-            opacity: 1;
-            transform: translateY(0);
-            visibility: visible;
-        }
-
-        #result {
-            font-size: 16px;
-            margin-bottom: 15px;
-            color: white;
-            font-weight: 500;
-        }
-
-        .success {
-            border-left-color: #4CAF50;
-            background-color: rgba(76, 175, 80, 0.15);
-        }
-
-        .error {
-            border-left-color: #F44336;
-            background-color: rgba(244, 67, 54, 0.15);
-        }
-
-        .info {
-            border-left-color: #673AB7;
-            background-color: rgba(103, 58, 183, 0.15);
-        }
-
-        /* Scan Again Button */
-        #scan-again-btn {
-            display: none;
-            background-color: rgba(102, 51, 153, 0.8);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            font-size: 15px;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-top: 15px;
-            transition: all 0.3s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            font-weight: 500;
-            letter-spacing: 0.5px;
-            backdrop-filter: blur(5px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        #scan-again-btn:hover {
-            background-color: rgba(90, 45, 133, 0.9);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        #scan-again-btn:active {
-            transform: translateY(0);
-        }
-
-        /* Result Details */
-        .result-details {
-            text-align: left;
-            margin-top: 15px;
-            padding: 0;
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 6px;
-            width: 100%;
-            font-family: 'Courier New', monospace;
-            font-size: 13px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.5s ease-out, padding 0.5s ease-out;
-            color: rgba(255, 255, 255, 0.9);
-        }
-
-        .result-details.visible {
-            max-height: 300px;
-            padding: 15px;
-        }
-
-        /* Animations */
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
+    // Short tones made by the browser: rising for success, low and long for a problem
+    let audio;
+    function beep(kind) {
+        try {
+            audio ||= new AudioContext();
+            audio.resume();
+            const tones = kind === "good" ? [[660, 0, 0.1], [990, 0.1, 0.15]] : [[220, 0, 0.4]];
+            for (const [pitch, wait, length] of tones) {
+                const tone = audio.createOscillator(), volume = audio.createGain();
+                const from = audio.currentTime + wait;
+                tone.frequency.value = pitch;
+                volume.gain.setValueAtTime(0.25, from);
+                volume.gain.exponentialRampToValueAtTime(0.001, from + length);
+                tone.connect(volume).connect(audio.destination);
+                tone.start(from);
+                tone.stop(from + length);
             }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        } catch (e) {}  // no sound is fine: the message is on screen
+    }
+
+    function start() {
+        busy = false;
+        again.hidden = true;
+        show("Ready to scan", "");
+        if (typeof Html5QrcodeScanner === "undefined") {
+            show("The scanner could not load. Check the internet connection and refresh the page.", "error");
+            return;
         }
+        scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 }, false);
+        scanner.render(onScan);
+    }
 
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.02); }
-            100% { transform: scale(1); }
-        }
-
-        .pulse {
-            animation: pulse 0.5s ease;
-        }
-
-        /* Status Indicator */
-        .status-indicator {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 8px;
-        }
-
-        .status-success {
-            background-color: #4CAF50;
-            box-shadow: 0 0 8px #4CAF50;
-        }
-
-        .status-error {
-            background-color: #F44336;
-            box-shadow: 0 0 8px #F44336;
-        }
-
-        .status-info {
-            background-color: #673AB7;
-            box-shadow: 0 0 8px #673AB7;
-        }
-    </style>
-</head>
-<body>
-    <div class="scanner-container">
-        <div class="scanner-box">
-            <h2>QR Code Scanner</h2>
-            <p>Position the QR code within the frame to scan</p>
-            <div id="reader"></div>
-
-            <div id="result-container" class="info">
-                <div id="result"><span class="status-indicator status-info"></span> Ready to scan QR code</div>
-                <button id="scan-again-btn">Scan Again</button>
-                <div id="result-details" class="result-details"></div>
-            </div>
-        </div>
-    </div>
-
-    <audio id="beep-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-positive-interface-beep-221.mp3" preload="auto"></audio>
-    <audio id="error-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3" preload="auto"></audio>
-
-    <script>
-        let html5QrcodeScanner;
-        let isScanning = false;
-        const beepSound = document.getElementById('beep-sound');
-        const errorSound = document.getElementById('error-sound');
-        const resultContainer = document.getElementById('result-container');
-        const resultDetails = document.getElementById('result-details');
-
-        function startScanner() {
-            if (!isScanning) {
-                document.getElementById('result').innerHTML = '<span class="status-indicator status-info"></span> Ready to scan QR code';
-                resultContainer.className = "info";
-                resultContainer.classList.remove('visible');
-                resultDetails.className = "result-details";
-                document.getElementById('scan-again-btn').style.display = "none";
-
-                html5QrcodeScanner = new Html5QrcodeScanner(
-                    "reader",
-                    { fps: 10, qrbox: 250 },
-                    /* verbose= */ false
-                );
-                html5QrcodeScanner.render(onScanSuccess);
-                isScanning = true;
-            }
-        }
-
-        function onScanSuccess(qrCodeMessage) {
-            // Stop scanning
-            html5QrcodeScanner.clear().then(() => {
-                isScanning = false;
-            }).catch(err => {
-                console.error("Failed to clear scanner", err);
-            });
-
-            // Show scanning status
-            document.getElementById('result').innerHTML = '<span class="status-indicator status-info"></span> Checking ID in database...';
-            resultContainer.className = "info visible";
-            resultDetails.className = "result-details";
-
-            // Play scanning sound
-            beepSound.currentTime = 0;
-            beepSound.play();
-
-            fetch("https://gcop-db-u09k.onrender.com/check-id", {
+    async function onScan(code) {
+        if (busy) return;
+        busy = true;
+        scanner.clear().catch(() => {});
+        show("Checking card…", "");
+        try {
+            const response = await fetch("{% url 'check_id' %}", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id: qrCodeMessage })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.exists) {
-                    // Success case
-                    document.getElementById('result').innerHTML = '<span class="status-indicator status-success"></span> Valid ID Found';
-                    resultContainer.className = "success visible pulse";
-                    resultDetails.innerText = JSON.stringify(data, null, 2);
-                    resultDetails.classList.add('visible');
-                    beepSound.currentTime = 0;
-                    beepSound.play();
-                } else {
-                    // Not found case
-                    document.getElementById('result').innerHTML = '<span class="status-indicator status-error"></span> ID Not Found in Database';
-                    resultContainer.className = "error visible pulse";
-                    resultDetails.innerText = `Scanned ID: ${qrCodeMessage}`;
-                    resultDetails.classList.add('visible');
-                    errorSound.currentTime = 0;
-                    errorSound.play();
-                }
-
-                document.getElementById('scan-again-btn').style.display = "inline-block";
-            })
-            .catch(error => {
-                // Error case
-                document.getElementById('result').innerHTML = '<span class="status-indicator status-error"></span> Error checking ID';
-                resultContainer.className = "error visible pulse";
-                resultDetails.innerText = `Error: ${error.message || 'Unknown error'}`;
-                resultDetails.classList.add('visible');
-                errorSound.currentTime = 0;
-                errorSound.play();
-                document.getElementById('scan-again-btn').style.display = "inline-block";
-                console.error("Error:", error);
+                headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}" },
+                body: JSON.stringify({ id: code })
             });
+            if (response.redirected) throw new Error("You have been logged out. Refresh the page and log in again.");
+            if (!response.ok) throw new Error("The card could not be checked. Please try again.");
+            const data = await response.json();
+            if (data.exists) {
+                show(`${data.first_name} ${data.last_name}: ${data.message}`, "success", "good");
+            } else {
+                show(`No member has the card number ${code}.`, "error", "bad");
+            }
+        } catch (error) {
+            show(error instanceof TypeError ? "No connection. Check the internet and try again." : error.message, "error", "bad");
         }
+        again.hidden = false;
+        again.focus();
+    }
 
-        // Initialize scanner on page load
-        document.addEventListener('DOMContentLoaded', () => {
-            // Show the container with animation
-            setTimeout(() => {
-                resultContainer.classList.add('visible');
-            }, 100);
-            startScanner();
-        });
-
-        // Set up scan again button
-        document.getElementById('scan-again-btn').addEventListener('click', startScanner);
-    </script>
-</body>
-</html>
+    again.addEventListener("click", start);
+    start();
+</script>
+{% endblock %}

@@ -555,6 +555,8 @@
   }
 </style>
 <body class="container">
+<nav style="padding:12px 0; font:16px/1.5 system-ui,sans-serif;"><a style="color:#663399" href="{% url 'print_preview' member.member_id %}">Back to {{ member.f_name }} {{ member.l_name }}</a> &nbsp; <a style="color:#663399" href="{% url 'dashboard' %}">Dashboard</a>
+{% if not member.member_image or not church_branch %}<p style="color:#a61b2b; margin:8px 0 0;">This card is incomplete: {% if not member.member_image %}no photo{% endif %}{% if not member.member_image and not church_branch %} and {% endif %}{% if not church_branch %}no church branch{% endif %}.</p>{% endif %}</nav>
 
   <div class="Group_ES" id="capture">
     <div class="Layer_0" style=""></div>
@@ -563,13 +565,13 @@
     <div class="Rectangle_2" style=""></div>
     <div class="Layer_4" style=""></div>
     <div class="Layer_4_copy" style=""></div>
-    <div class="Layer_10" style="background-image: url({{ member.member_image.url }});" crossorigin="anonymous"></div>
+    <div class="Layer_10" {% if member.member_image %}style="background-image: url({{ member.member_image.url }});"{% endif %} crossorigin="anonymous"></div>
     <div class="Layer_1_copy" style=""></div>
     <div class="Layer_6" style=""></div>
     <div class="Layer_2" style=""></div>
     <div class="Layer_5" style=""></div>
-    <div class="Layer_11" style="background-image: url({{ member.member_image.url }});" crossorigin="anonymous"></div>
-<!--    <div class="Layer_8" style="background-image: url({{ member.member_image.url }});" crossorigin="anonymous"> </div>-->
+    <div class="Layer_11" {% if member.member_image %}style="background-image: url({{ member.member_image.url }});"{% endif %} crossorigin="anonymous"></div>
+<!--    <div class="Layer_8" {% if member.member_image %}style="background-image: url({{ member.member_image.url }});"{% endif %} crossorigin="anonymous"> </div>-->
     <div class="Layer_12" style=""></div>
     <div class="Layer_14" style=""></div>
     <div class="Layer_13" style=""></div>
@@ -596,7 +598,7 @@
         {{ name }}
         </div>
 
-        <div class="Layer_7_copy"  style="background-image: url({{ member.member_image.url }});"> </div>
+        <div class="Layer_7_copy"  {% if member.member_image %}style="background-image: url({{ member.member_image.url }});"{% endif %}> </div>
         <div class="Sankofa"></div>
         <div class="If_found__please_contact__233_20_463_6990____23">If found, please contact<br> +233 20 177 1771 / +233 20 463 6990 <br>gcopmedia@gmail.com</div>
         <div class="This_is_the_property_of_GOD_S_CHURCH_OF_PEACE_I"><p>This  is the property of <br> GOD'S CHURCH OF PEACE INTERNATIONAL</p></div>
@@ -644,6 +646,6 @@
   });
 </script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="{% static 'js/vendor/html2canvas-1.4.1.min.js' %}"></script>
 
 </html>

@@ -252,3 +252,31 @@ class Relations(models.Model):
     class Meta:
         managed = False
         db_table = 'relations'
+
+
+class LoginAttempt(models.Model):
+    """Recent failed logins, used to slow down password guessing. See auth.py."""
+    username = models.CharField(max_length=150, db_index=True)
+    attempted_at = models.DateTimeField(default=now)
+
+    class Meta:
+        managed = True
+        db_table = 'login_attempt'
+
+
+class MemberChange(models.Model):
+    """Who changed a member, when, and what the values were before and after."""
+    member_id = models.IntegerField(db_index=True)  # kept even if the member is deleted
+    member_name = models.CharField(max_length=201)
+    changed_by = models.CharField(max_length=150)
+    changed_at = models.DateTimeField(default=now)
+    action = models.CharField(max_length=50)
+    changes = models.JSONField(default=list, blank=True)  # [[label, before, after], ...]
+
+    class Meta:
+        managed = True
+        db_table = 'member_change'
+        ordering = ['-changed_at', '-id']
+
+    def __str__(self):
+        return f"{self.member_name}: {self.action} by {self.changed_by}"

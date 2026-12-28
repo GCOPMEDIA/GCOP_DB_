@@ -126,7 +126,7 @@ GCOP_DB_
 │   ├── views.py          # Handles application logic
 │   ├── urls.py           # URL routing for the app
 │   ├── templates/        # HTML templates for the frontend
-│   ├── static/           # Static files (CSS, JS, images)
+│   ├── staticfiles/           # Static files (CSS, JS, images)
 │   └── __init__.py       # App initialization
 ├── manage.py             # Django management script
 ├── requirements.txt      # Python dependencies

@@ -1,167 +1,36 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GCOP Member Details</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            padding: 20px;
-        }
-        .container {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 10px;
-        }
-          .btn {
-    display: block; /* Ensures it's centered when using margin auto */
-    width: fit-content; /* Keeps button size appropriate to text */
-    margin: 20px auto; /* Centers the button */
-    padding: 14px 24px; /* Increases size */
-    background: #9b6bc5; /* Lighter purple */
-    color: white; /* Text remains visible */
-    font-size: 18px; /* Slightly larger text */
-    font-weight: 600; /* Makes text bolder */
-    text-decoration: none;
-    border-radius: 10px; /* More rounded corners */
-    transition: 0.3s ease-in-out;
-    text-align: center;
-    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2); /* Subtle shadow */
-}
-
-.btn:hover {
-    background: #b388d6; /* Even lighter on hover */
-    color: white; /* Ensures readability */
-    transform: scale(1.05); /* Slight pop effect */
-}
-
-  </style>
-<!--    <style>-->
-<!--        /* Import Google Font */-->
-<!--        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');-->
-
-<!--        * {-->
-<!--            margin: 0;-->
-<!--            padding: 0;-->
-<!--            box-sizing: border-box;-->
-<!--            font-family: 'Poppins', sans-serif;-->
-<!--        }-->
-
-<!--        body {-->
-<!--    background: linear-gradient(135deg, #667eea, #764ba2);-->
-<!--    display: flex;-->
-<!--    justify-content: center;-->
-<!--    align-items: flex-start; /* Allow scrolling */-->
-<!--    min-height: 100vh;-->
-<!--    padding: 20px;-->
-<!--    overflow-y: auto; /* Enables scrolling if needed */-->
-<!--}-->
-
-<!--.container {-->
-<!--    background: white;-->
-<!--    max-width: 500px;-->
-<!--    width: 100%;-->
-<!--    max-height: 90vh; /* Limit height to 80% of viewport */-->
-<!--    padding: 30px;-->
-<!--    border-radius: 12px;-->
-<!--    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);-->
-<!--    text-align: center;-->
-<!--    animation: fadeIn 0.8s ease-in-out;-->
-<!--    overflow-y: auto; /* Scroll inside container if content overflows */-->
-<!--}-->
-
-<!--        h2 {-->
-<!--            color: #4a4a4a;-->
-<!--            font-weight: 600;-->
-<!--            margin-bottom: 15px;-->
-<!--        }-->
-
-<!--        p {-->
-<!--            color: #666;-->
-<!--            margin-bottom: 20px;-->
-<!--            font-size: 16px;-->
-<!--        }-->
-
-<!--        ul {-->
-<!--            list-style: none;-->
-<!--            text-align: left;-->
-<!--            padding: 0;-->
-<!--        }-->
-
-<!--        li {-->
-<!--            background: #f7f7f7;-->
-<!--            padding: 12px;-->
-<!--            border-radius: 8px;-->
-<!--            margin: 5px 0;-->
-<!--            font-size: 15px;-->
-<!--            display: flex;-->
-<!--            justify-content: space-between;-->
-<!--        }-->
-
-<!--        li strong {-->
-<!--            color: #333;-->
-<!--        }-->
-
-<!--        /* Button Styling */-->
-
-
-<!--        /* Fade-in Animation */-->
-<!--        @keyframes fadeIn {-->
-<!--            from {-->
-<!--                opacity: 0;-->
-<!--                transform: translateY(-10px);-->
-<!--            }-->
-<!--            to {-->
-<!--                opacity: 1;-->
-<!--                transform: translateY(0);-->
-<!--            }-->
-<!--        }-->
-
-<!--    </style>-->
-</head>
-<body>
-    <div class="container">
-        <h2 class="text-center">PDF Preview</h2>
-        <table class="table table-bordered text-white">
-            <tbody>
-                <tr><th>Member Image</th>
-                    <td>
-                        {% if member.member_image %}
-                            <img src="{{ member.member_image.url }}" alt="Member Image" class="img-fluid" style="max-width: 150px;">
-                        {% else %}
-                            No Image Available
-                        {% endif %}
-                    </td>
-                </tr>
-                <tr><th>Surname</th><td>{{ member.f_name }}</td></tr>
-                <tr><th>First Names</th><td>{{ member.l_name }}</td></tr>
-                <tr><th>Phone</th><td>{{ member.phone_number }}</td></tr>
-                <tr><th>Date Joined</th><td>{{ member.date_joined }}</td></tr>
-                <tr><th>Date of Birth</th><td>{{ member.date_of_birth }}</td></tr>
-                <tr><th>Ghana Post Address</th><td>{{ member.address }}</td></tr>
-                <tr><th>Home Town</th><td>{{ member.hometown }}</td></tr>
-<!--                <tr><th>Church Branch</th><td>{{ member.church_branch }}</td></tr>-->
-<!--                <tr><th>Position</th><td>{{ member.position }}</td></tr>-->
-                <tr><th>Brief History</th><td>{{ member.history }}</td></tr>
-                <tr><th>Marital Status</th><td>{{ member.marital_status }}</td></tr>
-<!--                <tr><th>Mother’s Name</th><td>{{ member.mother_name }}</td></tr>-->
-<!--                <tr><th>Mother’s Contact</th><td>{{ member.mother_phone }}</td></tr>-->
-<!--                <tr><th>Relative’s Name</th><td>{{ member.relative_name }}</td></tr>-->
-<!--                <tr><th>Relative’s Contact</th><td>{{ member.relative_phone }}</td></tr>-->
-
-            </tbody>
-        </table>
-<a href="{% url 'download_pdf' member.member_id %}" class="btn" download>
-    Download PDF
-</a>
-        <a href="{% url 'card_details' member.member_id %}" class="btn" >
-    Get Card Details
-</a>
-
+{% extends "base.html" %}
+{% block title %}Member details{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><p class="muted">Member {{ member.member_id }}</p><h1>{{ member.f_name }} {{ member.l_name }}</h1></div>
+    <a class="btn secondary" href="{% url 'edit_member' member.member_id %}">Edit</a>
+</div>
+<section class="card">
+    {% if member.member_image %}<img class="member-photo" src="{{ member.member_image.url }}" alt="Photo of {{ member.f_name }} {{ member.l_name }}">
+    {% else %}<p class="muted">No photo yet.{% if "upload_member_image" in can_open %} <a href="{% url 'upload_member_image' member.member_id %}">Add photo</a>{% endif %}</p>{% endif %}
+    <dl class="details">
+        <dt>Phone number</dt><dd>{{ member.phone_number|default:"Not recorded" }}</dd>
+        <dt>Church branch</dt><dd>{{ member.church_branch.branch_name|default:"Not recorded" }}</dd>
+        <dt>Date joined</dt><dd>{{ member.date_joined|default:"Not recorded" }}</dd>
+        <dt>Date of birth</dt><dd>{{ member.date_of_birth|default:"Not recorded" }}</dd>
+        <dt>Marital status</dt><dd>{{ member.marital_status|capfirst|default:"Not recorded" }}</dd>
+        <dt>Ghana Post address</dt><dd>{{ member.address|default:"Not recorded" }}</dd>
+        <dt>Hometown</dt><dd>{{ member.hometown|default:"Not recorded" }}</dd>
+        <dt>Brief history</dt><dd>{{ member.history|default:"Not recorded" }}</dd>
+    </dl>
+    <div class="actions">
+        <a class="btn" href="{% url 'download_pdf' member.member_id %}">Download form (PDF)</a>
+        <a class="btn secondary" href="{% url 'card_details' member.member_id %}">ID card</a>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+</section>
+<section class="card">
+    <h2>History</h2>
+    {% for change in history %}
+    <div>
+        <p><strong>{{ change.action }}</strong> by {{ change.changed_by }} <span class="muted small">{{ change.changed_at|date:"j M Y, g:i A" }}</span></p>
+        {% if change.changes %}<ul>{% for label, before, after in change.changes %}<li>{{ label }}: {{ before }} → {{ after }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% empty %}<p class="muted">No changes recorded yet.</p>{% endfor %}
+</section>
+{% endblock %}

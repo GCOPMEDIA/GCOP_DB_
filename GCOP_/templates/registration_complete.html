@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Member registered{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<p class="notice success" role="status">{{ member.f_name }} {{ member.l_name }} has been registered.</p>
+<section class="card">
+    <h1>What next?</h1>
+    <div class="actions">
+        {% if "upload_member_image" in can_open %}<a class="btn" href="{% url 'upload_member_image' member.member_id %}">Add a photo</a>{% endif %}
+        {% if "print_preview" in can_open %}<a class="btn secondary" href="{% url 'print_preview' member.member_id %}">View member</a>{% endif %}
+        <a class="btn secondary" href="{% url 'user_form' %}">Register another member</a>
+    </div>
+</section>
+{% endblock %}

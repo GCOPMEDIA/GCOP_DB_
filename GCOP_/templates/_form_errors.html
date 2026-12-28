@@ -1,0 +1,6 @@
+{% if form.errors %}
+<div class="notice error" role="alert">
+    {% if form.non_field_errors %}{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    {% else %}<p>Some answers need fixing. They are marked below.</p>{% endif %}
+</div>
+{% endif %}
