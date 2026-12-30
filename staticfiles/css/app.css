@@ -37,8 +37,8 @@
     --error-soft: #45202a;
     --success: #8fdeb0;
     --success-soft: #17392a;
-    --button: #7d4bb5;
-    --button-hover: #6a3aa0;
+    --button: #8553be;
+    --button-hover: #7343ab;
     --field: #1b1524;
     --header: rgba(35, 28, 46, 0.88);
   }
@@ -70,12 +70,13 @@ a { color: var(--accent); }
 /* Header and menu */
 .site-header { position: sticky; top: 0; z-index: 10; background: var(--header); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 1px 12px rgba(60, 30, 90, 0.12); }
 .header-row { max-width: 70rem; margin: 0 auto; padding: 0.5rem 1rem; display: flex; align-items: center; gap: 1rem; }
-.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 650; color: var(--text); text-decoration: none; }
+.brand { min-height: 2.75rem; display: flex; align-items: center; gap: 0.6rem; font-weight: 650; color: var(--text); text-decoration: none; }
 .brand img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
 .account { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
 .account form { margin: 0; }
+.account a, .page-head > a:not(.btn), .actions > a:not(.btn) { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.25rem; }
 .menu { max-width: 70rem; margin: 0 auto; padding: 0 1rem 0.5rem; display: flex; gap: 0.25rem; overflow-x: auto; }
-.menu a { flex: none; padding: 0.6rem 0.8rem; border-radius: 0.5rem; color: var(--text); text-decoration: none; font-weight: 500; }
+.menu a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 0.5rem; color: var(--text); text-decoration: none; font-weight: 500; }
 .menu a:hover { background: var(--accent-soft); }
 .menu a[aria-current] { background: var(--button); color: #fff; }
 
@@ -98,11 +99,18 @@ main.narrow { max-width: 44rem; }
 .btn:disabled { opacity: 0.6; cursor: default; }
 .btn.secondary { background: var(--surface); color: var(--accent); border-color: var(--field-line); }
 .btn.secondary:hover { background: var(--accent-soft); }
+.btn.danger { color: var(--error); }
+.btn.danger:hover { background: var(--error-soft); }
 
 /* Messages */
-.notice { padding: 0.85rem 1rem; border-radius: 0.6rem; background: var(--accent-soft); border-left: 4px solid var(--accent); }
-.notice.success { background: var(--success-soft); border-color: var(--success); color: var(--success); }
-.notice.error { background: var(--error-soft); border-color: var(--error); color: var(--error); }
+.notice { padding: 0.85rem 1rem; border-radius: 0.6rem; background: var(--accent-soft); }
+.notice.success { background: var(--success-soft); color: var(--success); }
+.notice.error { background: var(--error-soft); color: var(--error); }
+/* A mark as well as a colour, for people who can't tell the colours apart */
+.notice.success, .notice.error { position: relative; padding-left: 3.1rem; }
+.notice.success::before, .notice.error::before { content: "✓" / ""; position: absolute; left: 1rem; top: 0.9rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; display: grid; place-items: center; background: currentColor; -webkit-text-fill-color: var(--surface); font-size: 0.9rem; font-weight: 700; line-height: 1; }
+.notice.error::before { content: "!" / ""; }
+.notice ul { margin: 0.5rem 0; padding-left: 1.2rem; }
 .notice .actions { margin-top: 0.75rem; }
 
 /* Statistics */
@@ -116,6 +124,9 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 thead th { color: var(--muted); font-size: 0.875rem; }
 tbody tr:last-child > * { border-bottom: 0; }
+tbody tr:hover { background: var(--accent-soft); }
+#preview { transition: opacity 150ms ease-out; }
+#preview[aria-busy=true] { opacity: 0.55; }
 
 /* Forms */
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -126,7 +137,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 label, legend { font-weight: 550; padding: 0; }
 .optional { color: var(--muted); font-weight: 400; }
 .field input:not([type=checkbox]):not([type=file]), .field select, .field textarea { display: block; width: 100%; min-height: 2.75rem; margin-top: 0.3rem; padding: 0.55rem 0.7rem; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 0.5rem; }
-.field input[type=file] { display: block; margin-top: 0.5rem; max-width: 100%; font: inherit; }
+.field input[type=file] { display: block; min-height: 2.75rem; margin-top: 0.3rem; max-width: 100%; font: inherit; }
+.field input[type=file]::file-selector-button { min-height: 2.75rem; margin-right: 0.75rem; padding: 0.5rem 1.1rem; border: 1px solid var(--field-line); border-radius: 0.6rem; background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .field [aria-invalid=true] { border-color: var(--error) !important; border-width: 2px !important; }
 .field .help { margin-top: 0.3rem; color: var(--muted); font-size: 0.875rem; }
 .field .field-error { margin-top: 0.3rem; color: var(--error); font-weight: 550; }
@@ -139,6 +151,14 @@ label, legend { font-weight: 550; padding: 0; }
 .picker summary { min-height: 2.75rem; display: list-item; padding: 0.6rem 0; font-weight: 550; cursor: pointer; }
 .picker .btn { margin-top: 0.5rem; }
 
+/* A question that must be answered first */
+dialog { width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgba(20, 12, 30, 0.45); }
+dialog p { margin: 0.5rem 0 1.25rem; }
+.actions .danger { margin-left: auto; }
+dialog .danger { margin-left: 0; }
+dialog .actions { justify-content: flex-end; }
+
 /* Registration progress */
 .progress { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0; padding: 0; font-size: 0.875rem; color: var(--muted); }
 .progress li { border-top: 4px solid var(--line); padding-top: 0.4rem; }
@@ -146,7 +166,7 @@ label, legend { font-weight: 550; padding: 0; }
 .progress li[aria-current] { border-color: var(--accent); color: var(--text); font-weight: 650; }
 
 /* Details list */
-.details { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; margin: 0; }
+.details { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; margin: 1rem 0 0; }
 .details dt, .details dd { margin: 0; padding: 0.6rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .details dt { color: var(--muted); padding-right: 1rem; }
 .member-photo { width: 9rem; height: 9rem; object-fit: cover; border-radius: var(--radius); }
@@ -158,15 +178,28 @@ label, legend { font-weight: 550; padding: 0; }
 body > .theme-toggle { position: absolute; top: 1rem; right: 1rem; }
 
 /* The scanner library draws in black, so it keeps a white panel */
-#reader { background: #fff; color: #211a2b; color-scheme: light; }
+#reader { background: #fff; color: #211a2b; color-scheme: light; border-radius: 0.6rem; overflow: hidden; }
+#reader button, #reader select { min-height: 2.75rem; margin: 0.25rem; padding: 0.5rem 1rem; border: 1px solid #857b93; border-radius: 0.6rem; background: #fff; color: #663399; font: inherit; font-weight: 600; max-width: 100%; }
+#reader #html5-qrcode-anchor-scan-type-change { display: inline-block; padding: 0.6rem; color: #663399; }
+
+/* ID card: shown smaller on small screens, always saved at full size */
+.card-preview { position: relative; isolation: isolate; overflow: hidden; width: 100%; max-width: calc(var(--wide) * 1px); aspect-ratio: var(--wide) / 568; border-radius: 0.6rem; background: #fff; }
+.card-preview > div { transform-origin: 0 0; transform: scale(var(--scale, 1)); }
 
 /* Login */
 .login { min-height: 100vh; max-width: 24rem; align-content: center; }
+.login h1 { text-align: center; }
 .login-logo { width: 7rem; height: 7rem; object-fit: contain; margin: 0 auto; display: block; }
 .login .btn { width: 100%; }
 .stack { display: grid; gap: 1rem; }
 
+@media (max-width: 71rem) {
+  /* A soft edge shows that the menu continues */
+  .menu { padding-right: 2.5rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+}
 @media (max-width: 40rem) {
+  body { font-size: 1.0625rem; }
+  .card { padding: 1rem; }
   .fields { grid-template-columns: 1fr; }
   .fields.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand span, .account .who { display: none; }
@@ -174,6 +207,7 @@ body > .theme-toggle { position: absolute; top: 1rem; right: 1rem; }
   .stat { padding: 0.75rem; }
   .stat strong { font-size: 1.5rem; }
   .form-actions .btn { flex: 1; }
+  .form-actions .danger { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -190,6 +224,6 @@ body > .theme-toggle { position: absolute; top: 1rem; right: 1rem; }
 }
 @media print {
   body::before, body::after { display: none; }
-  .site-header, .actions, .notice { display: none; }
+  .site-header, .actions, .notice, .theme-toggle { display: none; }
   html, body { background: #fff; }
 }

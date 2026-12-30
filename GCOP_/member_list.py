@@ -27,13 +27,17 @@ def tidy(text):
     return " ".join(str(text or "").split())
 
 
+def registered_on(m):
+    return timezone.localtime(m.created_at).date() if m.created_at else None
+
+
 def yes_no(value):
     return "" if value is None else "Yes" if value else "No"
 
 
 # key: (heading, value). Shown in this order on the page and in the files.
 COLUMNS = {
-    "id": ("Member ID", lambda m: m.church_id or f"GCOP-{m.pk:06d}"),
+    "id": ("Member ID", lambda m: m.card_number),
     "surname": ("Surname", lambda m: tidy(m.f_name)),
     "names": ("Other names", lambda m: tidy(m.l_name)),
     "gender": ("Gender", lambda m: tidy(m.gender).capitalize()),
@@ -55,7 +59,7 @@ COLUMNS = {
     "kin": ("Next of kin", lambda m: tidy(m.nxt_of_kin)),
     "welfare": ("Welfare card no.", lambda m: tidy(m.welfare_card_num)),
     "tithe": ("Tithe card no.", lambda m: tidy(m.tithe_card_num)),
-    "registered": ("Registered on", lambda m: timezone.localtime(m.created_at).date() if m.created_at else None),
+    "registered": ("Registered on", registered_on),
 }
 USUAL_COLUMNS = ["surname", "names", "gender", "phone", "branch", "groups"]
 SORTS = {
@@ -78,15 +82,21 @@ class MemberListForm(forms.Form):
     age_from = forms.IntegerField(label="Age from", required=False, min_value=0, max_value=130)
     age_to = forms.IntegerField(label="Age to", required=False, min_value=0, max_value=130)
     sort = forms.ChoiceField(label="Sort by", required=False, choices=[(k, v[0]) for k, v in SORTS.items()])
+    search = forms.CharField(label="Search the list", required=False, max_length=100, widget=forms.TextInput(attrs={
+        "type": "search", "form": "list-form", "placeholder": "Name, phone number or member ID",
+        "autocomplete": "off", "spellcheck": "false"}))
     columns = forms.MultipleChoiceField(
         label="Columns to show", widget=ticks, choices=[(k, v[0]) for k, v in COLUMNS.items()],
         error_messages={"required": "Tick at least one column."})
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, branches=None, **kwargs):
+        """branches: the only ones this person may see, or None for all."""
         super().__init__(*args, **kwargs)
+        self.branches = branches
         self.fields["branch"].choices = [
             (str(b.pk), tidy(b.branch_name)) for b in Branches.objects.order_by("branch_name")
-        ] + [(NO_BRANCH, "No branch recorded")]
+            if branches is None or b.pk in branches
+        ] + ([(NO_BRANCH, "No branch recorded")] if branches is None else [])
         self.fields["group"].choices = [
             (str(g.pk), tidy(g.group_name)) for g in Groups.objects.order_by("group_name")]
 
@@ -107,6 +117,8 @@ class MemberListForm(forms.Form):
         """[(heading, choices)] for the filters in use."""
         found = [(self.fields[n].label or n.capitalize(), self.chosen(n))
                  for n in ("branch", "group", "gender", "marital", "baptised")]
+        if self.branches is not None and not self.cleaned_data["branch"]:
+            found[0] = (found[0][0], [name for _, name in self.fields["branch"].choices])
         start, end = self.cleaned_data["age_from"], self.cleaned_data["age_to"]
         if start is not None and end is not None:
             found.append(("Age", [f"{start} to {end}"]))
@@ -114,12 +126,16 @@ class MemberListForm(forms.Form):
             found.append(("Age", [f"{start} and over"]))
         elif end is not None:
             found.append(("Age", [f"{end} and under"]))
+        if self.cleaned_data["search"]:
+            found.append(("Search", [self.cleaned_data["search"]]))
         return [(heading, values) for heading, values in found if values]
 
 
 def find_members(form):
     data = form.cleaned_data
     members = Member.objects.select_related("church_branch")
+    if form.branches is not None:
+        members = members.filter(church_branch__in=form.branches)
     if data["branch"]:
         query = Q(church_branch__in=[b for b in data["branch"] if b != NO_BRANCH])
         if NO_BRANCH in data["branch"]:
@@ -139,7 +155,7 @@ def find_members(form):
         members = members.filter(date_of_birth__lte=today - relativedelta(years=data["age_from"]))
     if data["age_to"] is not None:
         members = members.filter(date_of_birth__gt=today - relativedelta(years=data["age_to"] + 1))
-    members = list(members.order_by(*SORTS[data["sort"] or "name"][1], "member_id"))
+    members = list(members.order_by(*SORTS.get(data["sort"], SORTS["name"])[1], "member_id"))
 
     groups, positions = {}, {}
     for member, name in Joinedgroups.objects.filter(group__isnull=False).order_by(
@@ -154,10 +170,18 @@ def find_members(form):
     return members
 
 
-def table(form):
+def matches(m, search):
+    """Every word typed is somewhere in the member's name, phone number or member ID."""
+    phone = tidy(m.phone_number)
+    text = " ".join([tidy(m.f_name), tidy(m.l_name), m.card_number, phone, re.sub(r"\D", "", phone)]).casefold()
+    return all(word in text for word in search.casefold().split())
+
+
+def table(form, members, all_columns=COLUMNS):
     """(headings, rows) with a running number first."""
-    columns = [COLUMNS[c] for c in COLUMNS if c in form.cleaned_data["columns"]]
-    rows = [[number] + [value(m) for _, value in columns] for number, m in enumerate(find_members(form), 1)]
+    columns = [all_columns[c] for c in all_columns if c in form.cleaned_data["columns"]]
+    members = [m for m in members if matches(m, form.cleaned_data["search"])]
+    rows = [[number] + [value(m) for _, value in columns] for number, m in enumerate(members, 1)]
     return ["No."] + [heading for heading, _ in columns], rows
 
 
@@ -171,24 +195,24 @@ def describe(filters):
     return " · ".join(f"{heading}: {', '.join(values)}" for heading, values in filters) or "All members"
 
 
-def file_name(filters, kind):
+def file_name(filters, kind, about="member"):
     """GCOP-members_Mercy-Temple_Ushers_2026-12-30.pdf"""
     parts = []
     for heading, values in filters:
         text = "-".join(values) if len(values) <= 2 else f"{len(values)}-{'branches' if 'branch' in heading else 'groups'}"
-        text = f"Age-{text}" if heading == "Age" else text
+        text = {"Age": "Age-", "Not seen for": "Away-"}.get(heading, "") + text
         parts.append(re.sub(r"[^A-Za-z0-9]+", "-", re.sub(r"['’]", "", text)).strip("-"))
     middle = "_".join(p for p in parts if p)[:100].strip("-_") or "All"
-    return f"GCOP-members_{middle}_{timezone.localdate():%Y-%m-%d}.{kind}"
+    return f"GCOP-{'members' if about == 'member' else about}_{middle}_{timezone.localdate():%Y-%m-%d}.{kind}"
 
 
 # ---- Excel
-def excel(headings, rows, filters):
+def excel(headings, rows, filters, about="member"):
     book = Workbook()
     sheet = book.active
     sheet.title = "Members"
     today = timezone.localdate()
-    sheet["A1"], sheet["A1"].font = "GCOP member list", Font(bold=True, size=14)
+    sheet["A1"], sheet["A1"].font = f"GCOP {about} list", Font(bold=True, size=14)
     put(sheet["A2"], describe(filters))
     put(sheet["A3"], f"{len(rows)} member{'' if len(rows) == 1 else 's'}, {shown(today)}")
     for column, heading in enumerate(headings, 1):
@@ -227,10 +251,12 @@ def put(cell, value):
 
 # ---- PDF
 class ListPDF(ChurchPDF):
+    about = "member"
+
     def footer(self):
         self.set_y(-12)
         self.set_font("DejaVu", "", 8)
-        self.cell(0, 6, f"GCOP member list, {shown(timezone.localdate())}. Page {self.page_no()} of {{nb}}", align="C")
+        self.cell(0, 6, f"GCOP {self.about} list, {shown(timezone.localdate())}. Page {self.page_no()} of {{nb}}", align="C")
 
     def wrap(self, text, width):
         """Lines that fit the width, breaking a word only if it is too long by itself."""
@@ -274,7 +300,7 @@ def column_widths(pdf, headings, rows, size):
     return found
 
 
-def pdf(headings, rows, filters):
+def pdf(headings, rows, filters, about="member"):
     rows = [[shown(v) for v in row] for row in rows]
     ruler = ListPDF()
     for direction, paper, room, size in PAPERS:
@@ -290,6 +316,7 @@ def pdf(headings, rows, filters):
         widths = [w[0] * room / least for w in widths]
 
     page = ListPDF(direction, "mm", paper)
+    page.about = about
     page.set_auto_page_break(False)
     page.alias_nb_pages()
     page.set_draw_color(200, 190, 212)
@@ -317,7 +344,7 @@ def pdf(headings, rows, filters):
 
     page.add_page()
     page.set_font("DejaVu", "B", 15)
-    page.cell(0, 8, "GCOP member list", ln=True)
+    page.cell(0, 8, f"GCOP {about} list", ln=True)
     page.set_font("DejaVu", "", 9)
     page.multi_cell(0, 5, describe(filters))
     page.cell(0, 5, f"{len(rows)} member{'' if len(rows) == 1 else 's'}, {shown(timezone.localdate())}", ln=True)

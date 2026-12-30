@@ -2,7 +2,10 @@
 {% block title %}Register member{% endblock %}
 {% block main_class %}narrow{% endblock %}
 {% block content %}
-<div><p class="muted">Register member</p><h1 id="step-title" tabindex="-1">Personal details</h1></div>
+<div class="page-head">
+    <div><p class="muted">Register member</p><h1 id="step-title" tabindex="-1">Personal details</h1></div>
+    <a class="btn secondary" href="{% url 'registration_checklist' %}">Download list of what's needed</a>
+</div>
 {% include "_progress.html" with stage=1 %}
 <noscript><p class="notice error">This form needs JavaScript. Please turn it on in your browser.</p></noscript>
 <p id="restored" class="notice" hidden>These are your unsaved answers from earlier in this tab. For a different person, press Clear form.</p>
@@ -26,9 +29,14 @@
     <div class="actions form-actions">
         <button id="previous" class="btn secondary" type="button" hidden>Previous</button>
         <button id="next" class="btn">Next</button>
-        <button id="restart" class="btn secondary" type="button">Clear form</button>
+        <button id="restart" class="btn secondary danger" type="button">Clear form</button>
     </div>
 </form>
+<dialog id="clear-dialog" aria-labelledby="clear-title">
+    <h2 id="clear-title">Clear this form?</h2>
+    <p>All the answers on it will be erased. This can't be undone.</p>
+    <form class="actions" method="dialog"><button class="btn secondary" value="" autofocus>Cancel</button><button class="btn secondary danger" value="clear">Clear form</button></form>
+</dialog>
 <template id="child-template"><fieldset class="card part"><h2>Child __n__</h2><div class="fields">{% for field in child %}{% include "_field.html" %}{% endfor %}</div></fieldset></template>
 <template id="relative-template"><fieldset class="card part"><h2>Close relative __n__</h2><div class="fields">{% for field in relative %}{% include "_field.html" %}{% endfor %}</div></fieldset></template>
 {% endblock %}

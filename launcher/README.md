@@ -9,6 +9,10 @@ Runs the app on the central PC. Other people only need a browser and the link.
 
 **Online now** shows how many people are logged in with the app open. Administrators can see their names on the dashboard.
 
+Click **Restart** if the app misbehaves or after its code was updated. It takes about half a minute, nobody is logged out, and the public link stays the same.
+
+Every button is also in the menus at the top. Shortcuts: **Ctrl+O** opens the app, **Ctrl+R** restarts it, **Ctrl+L** copies the link and **Ctrl+B** makes a backup. The window follows the light, dark or contrast theme and the text size set in Windows.
+
 Keep the window open (minimised is fine) and the PC on. The temporary link changes each time you share.
 
 ## Using your own domain
@@ -36,7 +40,7 @@ venv\Scripts\python launcher\install.py
 
 Put `cloudflared.exe` in `%LOCALAPPDATA%\GCOP`. Logs are in `%LOCALAPPDATA%\GCOP\logs`.
 
-After updating the code, stop the app, run `venv\Scripts\python manage.py migrate`, then start it.
+After updating the code, click **Restart**. If the launcher says the database needs an update, run `venv\Scripts\python manage.py migrate`, then click **Start**. Changes to the launcher itself need it closed and opened again.
 
 Restore a backup into a **new** database, check it, then point the app to it with `setup_local_db.py`:
 

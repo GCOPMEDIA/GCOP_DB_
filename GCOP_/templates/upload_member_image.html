@@ -7,7 +7,7 @@
 <form class="card" method="post" enctype="multipart/form-data" onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Uploading…'">
     {% csrf_token %}
     {% if member.member_image %}<img class="member-photo" src="{{ member.member_image.url }}" alt="Current photo of {{ member.f_name }} {{ member.l_name }}">{% endif %}
-    {% for field in form %}{% include "_field.html" %}{% endfor %}
+    {% for field in form %}{% include "_field.html" with plain=True %}{% endfor %}
     <div class="actions form-actions">
         <a class="btn secondary" href="{% if 'print_preview' in can_open %}{% url 'print_preview' member.member_id %}{% else %}{% url 'members_without_images' %}{% endif %}">Cancel</a>
         <button class="btn">Upload photo</button>

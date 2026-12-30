@@ -110,6 +110,9 @@ class Branches(models.Model):
         managed = False
         db_table = 'branches'
 
+    def __str__(self):
+        return self.branch_name
+
 
 class ChurchPositions(models.Model):
     postition_id = models.AutoField(primary_key=True)
@@ -119,6 +122,9 @@ class ChurchPositions(models.Model):
     class Meta:
         managed = False
         db_table = 'church_positions'
+
+    def __str__(self):
+        return self.position_name
 
 
 class DjangoAdminLog(models.Model):
@@ -188,6 +194,9 @@ class Joinedgroups(models.Model):
         managed = False
         db_table = 'joinedGroups'
 
+    def __str__(self):
+        return f"{self.member} in {self.group}"
+
 
 from cloudinary.models import CloudinaryField
 
@@ -221,6 +230,16 @@ class Member(models.Model):
     class Meta:
         managed = True
         db_table = 'member'
+
+    def __str__(self):
+        return f"{self.f_name} {self.l_name}"
+
+    @property
+    def card_number(self):
+        """The number on the ID card. Older registrations have no stored church_id."""
+        return self.church_id or f"GCOP-{self.pk:06d}"
+
+
 class ChurchID(models.Model):
     member = models.OneToOneField(Member, on_delete=models.CASCADE)  # Link to Member
     gcop_id = models.CharField(max_length=15, unique=True, blank=True)  # Auto-generated
@@ -252,6 +271,9 @@ class Relations(models.Model):
     class Meta:
         managed = False
         db_table = 'relations'
+
+    def __str__(self):
+        return f"{self.f_name} {self.l_name}"
 
 
 class LoginAttempt(models.Model):

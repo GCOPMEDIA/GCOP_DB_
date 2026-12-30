@@ -4,18 +4,19 @@
 <div><h1>Find member</h1><p class="muted">Fill in any one box. Names must be spelled in full.</p></div>
 {% include "_form_errors.html" %}
 <form class="card" method="get">
-    <div class="fields">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+    <div class="fields">{% for field in form %}{% include "_field.html" with plain=True %}{% endfor %}</div>
     <div class="actions"><button class="btn">Search</button></div>
 </form>
 {% if members is not None %}
 <section class="card" aria-live="polite">
     <h2>{{ members|length }} member{{ members|length|pluralize }} found</h2>
     {% if members %}
+    {% if members|length > 1 %}{% include "_table_search.html" with label="Search these results" hint="Name or member ID" %}{% endif %}
     <div class="table-wrap"><table>
         <thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
         <tbody>{% for member in members %}
-            <tr><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
-            <td><div class="actions"><a class="btn secondary" href="{% url 'print_preview' member.member_id %}" aria-label="View {{ member.f_name }} {{ member.l_name }}">View</a><a class="btn secondary" href="{% url 'edit_member' member.member_id %}" aria-label="Edit {{ member.f_name }} {{ member.l_name }}">Edit</a></div></td></tr>
+            <tr data-search="{{ member.card_number }}"><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
+            <td><div class="actions"><a class="btn secondary" href="{% url 'print_preview' member.member_id %}" aria-label="View {{ member.f_name }} {{ member.l_name }}">View</a>{% if "edit_member" in can_open %}<a class="btn secondary" href="{% url 'edit_member' member.member_id %}" aria-label="Edit {{ member.f_name }} {{ member.l_name }}">Edit</a>{% endif %}</div></td></tr>
         {% endfor %}</tbody>
     </table></div>
     {% else %}<p>Check the spelling, or try the phone number instead.</p>{% endif %}

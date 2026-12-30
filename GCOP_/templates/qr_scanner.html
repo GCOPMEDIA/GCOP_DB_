@@ -5,8 +5,8 @@
 <div><h1>Scan a member's card</h1><p class="muted">Hold the QR code inside the frame to record attendance.</p></div>
 <section class="card">
     <div id="reader"></div>
-    <p id="result" class="notice" role="status">Ready to scan</p>
-    <div class="actions"><button id="scan-again" class="btn" type="button" hidden>Scan next card</button><a href="{% url 'attendance' %}">See today's attendance</a></div>
+    <p id="result" class="notice" role="status">Ready. Allow the camera if asked, then hold up a card.</p>
+    <div class="actions"><button id="scan-again" class="btn" type="button" hidden>Scan next card</button>{% if "attendance" in can_open %}<a href="{% url 'attendance' %}">See today's attendance</a>{% endif %}</div>
 </section>
 {% endblock %}
 {% block scripts %}
@@ -48,7 +48,7 @@
     function start() {
         busy = false;
         again.hidden = true;
-        show("Ready to scan", "");
+        show("Ready. Allow the camera if asked, then hold up a card.", "");
         if (typeof Html5QrcodeScanner === "undefined") {
             show("The scanner could not load. Check the internet connection and refresh the page.", "error");
             return;

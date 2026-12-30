@@ -1,14 +1,13 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ID Card</title>
-
-</head>
-{% load static %}
+{% extends "base.html" %}{% load static %}
+{% block title %}ID card{% endblock %}
+{% block head %}
 <style>
+/* The card itself. These sizes are for printing, so they don't follow the rest of the app. */
+.card-preview { text-align: center; line-height: 1.5; color: #000; }
+.card-preview * { box-sizing: content-box; }
+.card-preview p { margin: 1em 0; }
+.card-preview h1 { margin: 0.67em 0; font-weight: bold; letter-spacing: normal; }
+.card-preview h2 { margin: 0.83em 0; font-weight: bold; letter-spacing: normal; }
     .Group_ES {
   position: relative;
   left: 0px;
@@ -359,26 +358,8 @@
   height: 97px;
   z-index: 53;
 }
-.container {
-  text-align: center; /* Centers the button */
-  margin-top: 20px; /* Adds space between div and button */
-}
 
-.btn {
-  position: relative; /* Ensures it follows normal flow */
-  background-color: #007BFF;
-  color: white;
-  padding: 10px 20px;
-  font-size: 16px;
-  border: none;
-  cursor: pointer;
-  margin-top: 20px; /* Adds spacing */
-  display: inline-block;
-}
 
-.btn:hover {
-  background-color: #0056b3;
-}
 
 .Group_1_copy {
     position: relative;
@@ -554,12 +535,19 @@
     z-index: 23;
   }
 </style>
-<body class="container">
-<nav style="padding:12px 0; font:16px/1.5 system-ui,sans-serif;"><a style="color:#663399" href="{% url 'print_preview' member.member_id %}">Back to {{ member.f_name }} {{ member.l_name }}</a> &nbsp; <a style="color:#663399" href="{% url 'dashboard' %}">Dashboard</a>
-{% if not member.member_image or not church_branch %}<p style="color:#a61b2b; margin:8px 0 0;">This card is incomplete: {% if not member.member_image %}no photo{% endif %}{% if not member.member_image and not church_branch %} and {% endif %}{% if not church_branch %}no church branch{% endif %}.</p>{% endif %}
-{% if member.member_image %}<p id="photoWarning" role="alert" style="color:#a61b2b; margin:8px 0 0;" hidden><span></span>
-{% if "upload_member_image" in can_open %}<a style="color:#663399" href="{% url 'upload_member_image' member.member_id %}">Upload a new photo</a>{% else %}Please ask someone who can change photos to upload a new one.{% endif %}</p>{% endif %}</nav>
-
+{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><p class="muted">ID card</p><h1>{{ member.f_name }} {{ member.l_name }}</h1></div>
+    {% if "print_preview" in can_open %}<a class="btn secondary" href="{% url 'print_preview' member.member_id %}">Member details</a>{% endif %}
+</div>
+{% if not member.member_image or not church_branch %}<p class="notice error">This card is incomplete: {% if not member.member_image %}no photo{% endif %}{% if not member.member_image and not church_branch %} and {% endif %}{% if not church_branch %}no church branch{% endif %}.</p>{% endif %}
+{% if member.member_image %}<p id="photoWarning" class="notice error" role="alert" hidden><span></span>
+{% if "upload_member_image" in can_open %}<a href="{% url 'upload_member_image' member.member_id %}">Upload a new photo</a>{% else %}Please ask someone who can change photos to upload a new one.{% endif %}</p>{% endif %}
+<p id="saveProblem" class="notice error" role="alert" hidden>The picture could not be made. Check the connection, refresh the page and try again.</p>
+<section class="card">
+    <h2>Front</h2>
+    <div class="card-preview" style="--wide: 990">
   <div class="Group_ES" id="capture">
     <div class="Layer_0" style=""></div>
     <div class="Layer_1_" style=""></div>
@@ -593,8 +581,12 @@
       <p class="MEDIA">{{ church_branch }}</p>
       <p class="GCOP_00002">{{ church_id }}</p>
   </div>
-  <button type="button"    class="btn"  id="downloadBtn">Download front card as Image</button>
-  <div style="height:20px;"></div>
+    </div>
+    <div class="actions"><button class="btn" type="button" id="downloadBtn">Download front</button></div>
+</section>
+<section class="card">
+    <h2>Back</h2>
+    <div class="card-preview" style="--wide: 1002">
 <div class="Group_1_copy" id="capture1">
         <div style="text-align:center;" class="OSEI___SAMUEL___NYARKO">{{ f_id }} <br><span style="display:block; height:1px;"></span>
         {{ name }}
@@ -614,8 +606,11 @@
         <div class="Lines"></div>
         <div class="Lines1"></div>
     </div>
-  <button type="button"    class="btn"  id="downloadBtn1">Download back card as Image</button>
-</body>
+    </div>
+    <div class="actions"><button class="btn" type="button" id="downloadBtn1">Download back</button></div>
+</section>
+{% endblock %}
+{% block scripts %}
 {% if member.member_image %}<script>
   // The card needs a landscape or square photo; older photos were not checked at upload
   (function () {
@@ -633,38 +628,41 @@
       photo.src = "{{ member.member_image.url|escapejs }}";
   })();
 </script>{% endif %}
-<script>
-  document.getElementById("downloadBtn").addEventListener("click", function () {
-      const div = document.getElementById("capture");
-
-      html2canvas(div, {
-          useCORS: true,
-          allowTaint: true
-      }).then(canvas => {
-          let imgData = canvas.toDataURL("image/png");
-          let link = document.createElement("a");
-          link.href = imgData;
-          link.download = "id_card_front.png";
-          link.click();
-      });
-  });
-
-  document.getElementById("downloadBtn1").addEventListener("click", function () {
-      const div = document.getElementById("capture1");
-
-      html2canvas(div, {
-          useCORS: true,
-          allowTaint: true
-      }).then(canvas => {
-          let imgData = canvas.toDataURL("image/png");
-          let link = document.createElement("a");
-          link.href = imgData;
-          link.download = "id_card_back.png";
-          link.click();
-      });
-  });
-</script>
-
 <script src="{% static 'js/vendor/html2canvas-1.4.1.min.js' %}"></script>
+<script>
+  // Shrink the cards to fit the screen
+  const previews = [...document.querySelectorAll(".card-preview")];
+  const fit = new ResizeObserver(() => previews.forEach(p =>
+      p.style.setProperty("--scale", p.clientWidth / Number(p.style.getPropertyValue("--wide")))));
+  previews.forEach(p => fit.observe(p));
 
-</html>
+  function download(button, card, name) {
+      button.addEventListener("click", async () => {
+          const label = button.textContent;
+          button.disabled = true;
+          button.textContent = "Preparing…";
+          document.getElementById("saveProblem").hidden = true;
+          try {
+              const canvas = await html2canvas(document.getElementById(card), {
+                  useCORS: true,
+                  allowTaint: true,
+                  onclone: (page, copy) => {  // full size, and in a corner so the lines stay sharp
+                      copy.style.transform = "none";
+                      Object.assign(copy.parentElement.style, { position: "fixed", top: "0", left: "0" });
+                  }
+              });
+              const link = document.createElement("a");
+              link.href = canvas.toDataURL("image/png");
+              link.download = name;
+              link.click();
+          } catch (error) {
+              document.getElementById("saveProblem").hidden = false;
+          }
+          button.disabled = false;
+          button.textContent = label;
+      });
+  }
+  download(document.getElementById("downloadBtn"), "capture", "id_card_front.png");
+  download(document.getElementById("downloadBtn1"), "capture1", "id_card_back.png");
+</script>
+{% endblock %}

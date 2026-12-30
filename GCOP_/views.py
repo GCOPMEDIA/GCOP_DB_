@@ -33,11 +33,14 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 import requests
 from django.contrib import messages
-from .access import pages_for
+from .access import branches_for, pages_for
 from .auth import WAIT_MINUTES, is_locked
+from .charts import charts_for
+from .checklist import checklist_pdf
 from .history import plain, readable, record_change, seal, snapshot, unseal
 from .models import Joinedgroups, MemberChange, Relations
 from .online import people_online
+from . import attendance_list as absences
 from . import member_list as lists
 from .pdf import ChurchPDF
 
@@ -47,6 +50,12 @@ from django.shortcuts import redirect, render
 from django.http import HttpResponse
 from django.views.csrf import csrf_failure as default_csrf_failure
 from django.views.decorators.cache import never_cache
+
+
+def own_branch(request, rows, field="church_branch", page=None):
+    """Only the rows of the branches this person looks after. Everyone else gets all."""
+    branches = branches_for(request.user, page or request.resolver_match.url_name)
+    return rows if branches is None else rows.filter(**{f"{field}__in": branches})
 
 
 def csrf_failure(request, reason=""):
@@ -94,16 +103,21 @@ def login_(request):
 @login_required(login_url="/", redirect_field_name="next")
 def dashboard(request):
     today = timezone.localdate()
+    members = own_branch(request, Member.objects.all())
+    present = own_branch(request, Attendance.objects.all(), "member__church_branch")
     return render(
         request,
         "dashboard.html",
         {
-            "members_count": Member.objects.count(),
-            "present_count": Attendance.objects.filter(scanned_at__date=today).count(),
-            "new_count": Member.objects.filter(
+            "members_count": members.count(),
+            "present_count": present.filter(scanned_at__date=today).count(),
+            "new_count": members.filter(
                 created_at__date__gte=today.replace(day=1)
             ).count(),
-            "recent_activities": Member.objects.order_by("-member_id")[:10],
+            "recent_activities": own_branch(
+                request, members, page="member_form_view"
+            ).order_by("-member_id")[:10],
+            "charts": charts_for(request.user),
             "online": people_online() if request.user.is_superuser else None,
         },
     )
@@ -132,7 +146,7 @@ def user_form_view(request):
         {
             "stages": REGISTRATION_STAGES,
             "details": UserDetailsForm(),
-            "further": FurtherQuestionsForm(),
+            "further": FurtherQuestionsForm(branches=branches_for(request.user, "user_form")),
             "spouse": SpouseForm(),
             "father": FatherForm(),
             "mother": MotherForm(),
@@ -142,10 +156,19 @@ def user_form_view(request):
     )
 
 
+@login_required(login_url="/", redirect_field_name="next")
+def registration_checklist(request):
+    """What people need to have ready, to print or send to them."""
+    reply = HttpResponse(checklist_pdf(), content_type="application/pdf")
+    reply["Content-Disposition"] = 'attachment; filename="GCOP-registration-checklist.pdf"'
+    return reply
+
+
 def save_registration(request):
     """Check every answer, then save. Replies with JSON for register.js."""
     data = request.POST
-    details, further = UserDetailsForm(data), FurtherQuestionsForm(data)
+    details = UserDetailsForm(data)
+    further = FurtherQuestionsForm(data, branches=branches_for(request.user, "user_form"))
     forms = [details, further]
     relatives = []  # (relationship, form, start of its field names)
     if further.is_valid():
@@ -222,13 +245,17 @@ def registration_complete(request, member_id):
     return render(request, "registration_complete.html", {"member": member})
 
 
+def member_form(request, *args, **kwargs):
+    return EditMemberForm(*args, branches=branches_for(request.user, "edit_member"), **kwargs)
+
+
 def edit_page(request, member, token=None, status=200, **forms):
-    form = forms.get("form") or EditMemberForm(instance=member)
+    form = forms.get("form") or member_form(request, instance=member)
     form_1 = forms.get("form_1") or EditGroupsForm(member=member)
     if token is None:
         token = seal(
             snapshot(
-                EditMemberForm(instance=member), EditGroupsForm(member=member)
+                member_form(request, instance=member), EditGroupsForm(member=member)
             )
         )
     return render(
@@ -253,7 +280,7 @@ def edit_page(request, member, token=None, status=200, **forms):
 @transaction.atomic
 def edit_details(request, member_id):
     """Edit a Member by id, and add children to them."""
-    members = Member.objects.all()
+    members = own_branch(request, Member.objects.all())
     if request.method == "POST":
         members = members.select_for_update()  # one save at a time per member
     member = get_object_or_404(members, member_id=member_id)
@@ -280,9 +307,9 @@ def edit_details(request, member_id):
         return redirect("edit_member", member_id=member_id)
 
     saved = snapshot(
-        EditMemberForm(instance=member), EditGroupsForm(member=member)
+        member_form(request, instance=member), EditGroupsForm(member=member)
     )
-    form = EditMemberForm(request.POST, instance=member)
+    form = member_form(request, request.POST, instance=member)
     form_1 = EditGroupsForm(request.POST, member=member)
     token = request.POST.get("token", "")
     if not (form.is_valid() and form_1.is_valid()):
@@ -313,7 +340,7 @@ def edit_details(request, member_id):
             request,
             member,
             status=409,
-            form=EditMemberForm(instance=member, initial=mine),
+            form=member_form(request, instance=member, initial=mine),
             form_1=EditGroupsForm(member=member, initial=mine),
             conflicts=conflicts or [("This page was out of date", "", None)],
         )
@@ -340,7 +367,7 @@ from .models import Member
 
 @login_required(login_url="/", redirect_field_name="next")
 def members_without_images(request):
-    members = Member.objects.filter(member_image__isnull=True)
+    members = own_branch(request, Member.objects.filter(member_image__isnull=True))
     return render(request, "members_without_images.html", {"members": members})
 
 
@@ -350,7 +377,7 @@ from .forms import MemberImageUploadForm
 
 @login_required(login_url="/", redirect_field_name="next")
 def upload_member_image(request, member_id):
-    member = get_object_or_404(Member, member_id=member_id)
+    member = get_object_or_404(own_branch(request, Member.objects.all()), member_id=member_id)
 
     if request.method == "POST":
         form = MemberImageUploadForm(request.POST, request.FILES, instance=member)
@@ -388,7 +415,7 @@ def member_form_view(request):
         if phone:
             query |= Q(phone_number=phone)
         if query:
-            members = Member.objects.filter(query).order_by("f_name", "l_name")
+            members = own_branch(request, Member.objects.filter(query)).order_by("f_name", "l_name")
         else:
             form.add_error(None, "Enter a surname, other names or a phone number.")
     return render(request, "get_user_form.html", {"form": form, "members": members})
@@ -399,7 +426,7 @@ from django.http import HttpResponse
 
 @login_required(login_url="/", redirect_field_name="next")
 def print_view(request, member_id):
-    member = get_object_or_404(Member, member_id=member_id)
+    member = get_object_or_404(own_branch(request, Member.objects.all()), member_id=member_id)
     history = MemberChange.objects.filter(member_id=member.pk)[:20]
     return render(request, "print_view.html", {"member": member, "history": history})
 
@@ -422,10 +449,12 @@ from .utils import print_pdf  # Import the utility function
 
 @login_required(login_url="/", redirect_field_name="next")
 def download_pdf(request, member_id):
-    member = get_object_or_404(Member, member_id=member_id)
+    member = get_object_or_404(own_branch(request, Member.objects.all()), member_id=member_id)
     output_path = print_pdf(member_id)
     if not output_path:
         messages.error(request, "The PDF could not be created. Please try again.")
+        if "print_preview" not in pages_for(request.user):
+            return redirect("to_print")
         return redirect("print_preview", member_id=member_id)
 
     with open(output_path, "rb") as pdf_file:
@@ -447,7 +476,7 @@ def church_id(id_):
 
 @login_required(login_url="/", redirect_field_name="next")
 def card_details(request, member_id):
-    member = get_object_or_404(Member, member_id=member_id)
+    member = get_object_or_404(own_branch(request, Member.objects.all()), member_id=member_id)
 
     qr = qrcode.QRCode(version=1, box_size=10, border=1)
     qr.add_data(church_id(member_id))
@@ -477,7 +506,9 @@ def card_details(request, member_id):
 
 @login_required(login_url="/", redirect_field_name="next")
 def to_print(request):
-    members = Member.objects.filter(is_printed=False, member_image__isnull=False)
+    members = own_branch(
+        request, Member.objects.filter(is_printed=False, member_image__isnull=False)
+    )
 
     return render(request, "to_print.html", {"members": members})
 
@@ -543,7 +574,7 @@ def attendance_page(request, model, title, all_branches):
     today = timezone.localdate()
     rows = []
     for record in (
-        model.objects.filter(scanned_at__date=today)
+        own_branch(request, model.objects.filter(scanned_at__date=today), "member__church_branch")
         .select_related("member")
         .order_by("scanned_at")
     ):
@@ -586,7 +617,9 @@ def print_attendance(request):
     # Generate a PDF of today's attendance and return as attachment
     today = timezone.localdate()
 
-    records = Attendance.objects.filter(scanned_at__date=today).select_related("member")
+    records = own_branch(
+        request, Attendance.objects.filter(scanned_at__date=today), "member__church_branch"
+    ).select_related("member")
     if not records.exists():
         messages.info(request, "Nobody has checked in today, so there is nothing to print.")
         return redirect("attendance")
@@ -627,34 +660,59 @@ def print_attendance(request):
     return resp
 
 
-@never_cache
-@login_required(login_url="/", redirect_field_name="next")
-def member_list(request):
-    """Preview of the chosen members and columns, or the same list as a file."""
-    start = {"columns": lists.USUAL_COLUMNS, "sort": "name"}
-    form = lists.MemberListForm(request.GET or start)
-    page = {
-        "form": form,
-        "ticked": [form[n] for n in ("branch", "group", "columns")],
-        "simple": [form[n] for n in ("gender", "marital", "baptised", "age_from", "age_to", "sort")],
-    }
+def show_list(request, form, table, about, page):
+    """The preview page, or the same list as a file."""
+    page |= {"form": form, "about": about}
     if form.is_valid():
-        headings, rows = lists.table(form)
+        headings, rows = table()
         filters = form.filters()
-        kind = request.GET.get("download")
+        kind = request.GET.get("download") if page.get("can_download", True) else None
         if rows and kind in ("pdf", "xlsx"):
             make, content_type = {
                 "pdf": (lists.pdf, "application/pdf"),
                 "xlsx": (lists.excel, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             }[kind]
-            reply = HttpResponse(make(headings, rows, filters), content_type=content_type)
-            reply["Content-Disposition"] = f'attachment; filename="{lists.file_name(filters, kind)}"'
+            reply = HttpResponse(make(headings, rows, filters, about), content_type=content_type)
+            reply["Content-Disposition"] = f'attachment; filename="{lists.file_name(filters, kind, about)}"'
             return reply
         page |= {
             "headings": headings, "total": len(rows), "description": lists.describe(filters),
             "rows": [[lists.shown(v) for v in row] for row in rows[:100]],
         }
     return render(request, "member_list.html", page)
+
+
+@never_cache
+@login_required(login_url="/", redirect_field_name="next")
+def member_list(request):
+    form = lists.MemberListForm(request.GET or {"columns": lists.USUAL_COLUMNS, "sort": "name"},
+                                branches=branches_for(request.user, "member_list"))
+    return show_list(request, form, lambda: lists.table(form, lists.find_members(form)), "member", {
+        "simple": [form[n] for n in ("gender", "marital", "baptised", "age_from", "age_to", "sort")],
+        "ticked": [form[n] for n in ("branch", "group", "columns")],
+    })
+
+
+@never_cache
+@login_required(login_url="/", redirect_field_name="next")
+def attendance_list(request):
+    form = absences.AttendanceListForm(request.GET or {
+        "when": "week", "day": timezone.localdate(), "columns": absences.USUAL_COLUMNS, "sort": "name", "least": 1},
+        branches=branches_for(request.user, "attendance_list"))
+    page = {
+        "can_download": "attendance_list_files" in pages_for(request.user),
+        "simple": [form[n] for n in ("when", "day", "year", "start", "end", "who", "away", "often", "sort")],
+        "more": [form[n] for n in ("weekday", "time_from", "time_to", "least", "gender", "marital", "baptised",
+                                   "age_from", "age_to")],
+        "ticked": [form[n] for n in ("branch", "group", "columns")],
+        "shortcuts": absences.shortcuts(),
+    }
+
+    def table():
+        people, page["summary"] = absences.find_people(form)
+        return lists.table(form, people, absences.COLUMNS)
+
+    return show_list(request, form, table, "attendance", page)
 
 
 def total_members(request):

@@ -10,6 +10,7 @@ MENU = [
     ("to_print", "To print"),
     ("qr_code", "Scan QR"),
     ("attendance", "Attendance"),
+    ("attendance_list", "Attendance list"),
 ]
 
 

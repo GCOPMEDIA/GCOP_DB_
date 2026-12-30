@@ -3,10 +3,12 @@
 {% block content %}
 <div><h1>Members to print</h1><p class="muted">Members with a photo whose form hasn't been downloaded yet.</p></div>
 {% if members %}
-<section class="card"><div class="table-wrap"><table>
+<section class="card">
+{% include "_table_search.html" with label="Search members to print" hint="Name or member ID" %}
+<div class="table-wrap"><table>
     <thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
     <tbody>{% for member in members %}
-        <tr><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
+        <tr data-search="{{ member.card_number }}"><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
         <td><div class="actions"><a class="btn secondary" href="{% url 'download_pdf' member.member_id %}" aria-label="Download form for {{ member.f_name }} {{ member.l_name }}">Download form</a><a class="btn secondary" href="{% url 'card_details' member.member_id %}" aria-label="ID card for {{ member.f_name }} {{ member.l_name }}">ID card</a></div></td></tr>
     {% endfor %}</tbody>
 </table></div></section>

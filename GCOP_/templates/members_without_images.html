@@ -3,10 +3,12 @@
 {% block content %}
 <div><h1>Members without a photo</h1><p class="muted">{{ members|length }} member{{ members|length|pluralize }}</p></div>
 {% if members %}
-<section class="card"><div class="table-wrap"><table>
+<section class="card">
+{% include "_table_search.html" with label="Search members without a photo" hint="Name or member ID" %}
+<div class="table-wrap"><table>
     <thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Action</th></tr></thead>
     <tbody>{% for member in members %}
-        <tr><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
+        <tr data-search="{{ member.card_number }}"><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
         <td><a class="btn secondary" href="{% url 'upload_member_image' member.member_id %}" aria-label="Add photo for {{ member.f_name }} {{ member.l_name }}">Add photo</a></td></tr>
     {% endfor %}</tbody>
 </table></div></section>

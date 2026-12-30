@@ -177,6 +177,18 @@ class Engine:
             self.online = None
             self.app = ("off", "Stopped")
 
+    def restart(self):
+        """Stop and start the app, for example after an update. The public link stays the same."""
+        with self.lock:
+            self.app = ("busy", "Restarting…")
+            self.online = None
+            self._end(self.server)
+            self.server = None
+            deadline = time.monotonic() + 10  # Windows can take a moment to close it fully
+            while app_answers(1) and time.monotonic() < deadline:
+                time.sleep(0.2)
+            self.start()
+
     def watch(self):
         """Called every few seconds: refresh the statuses, restart the app if it died."""
         with self.lock:

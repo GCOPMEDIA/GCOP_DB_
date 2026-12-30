@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head">
     <div><p class="muted">Member {{ member.member_id }}</p><h1>{{ member.f_name }} {{ member.l_name }}</h1></div>
-    <a class="btn secondary" href="{% url 'edit_member' member.member_id %}">Edit</a>
+    {% if "edit_member" in can_open %}<a class="btn secondary" href="{% url 'edit_member' member.member_id %}">Edit</a>{% endif %}
 </div>
 <section class="card">
     {% if member.member_image %}<img class="member-photo" src="{{ member.member_image.url }}" alt="Photo of {{ member.f_name }} {{ member.l_name }}">
@@ -20,8 +20,8 @@
         <dt>Brief history</dt><dd>{{ member.history|default:"Not recorded" }}</dd>
     </dl>
     <div class="actions">
-        <a class="btn" href="{% url 'download_pdf' member.member_id %}">Download form (PDF)</a>
-        <a class="btn secondary" href="{% url 'card_details' member.member_id %}">ID card</a>
+        {% if "download_pdf" in can_open %}<a class="btn" href="{% url 'download_pdf' member.member_id %}">Download form (PDF)</a>{% endif %}
+        {% if "card_details" in can_open %}<a class="btn secondary" href="{% url 'card_details' member.member_id %}">ID card</a>{% endif %}
     </div>
 </section>
 <section class="card">

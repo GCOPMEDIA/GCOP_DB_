@@ -77,7 +77,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Every page needs login unless its view is marked @login_not_required
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
-    # Then checks the user's groups: see GCOP_/access.py
+    # Then checks the user's groups and page ticks: see GCOP_/access.py
     "GCOP_.access.GroupAccessMiddleware",
     "GCOP_.online.OnlineMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -90,7 +90,7 @@ ROOT_URLCONF = "GCOP_DB_.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [os.path.join(BASE_DIR, "GCOP_", "templates")],  # before Django's own, for templates/admin
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

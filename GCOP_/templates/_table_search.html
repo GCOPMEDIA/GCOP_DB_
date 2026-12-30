@@ -1,0 +1,29 @@
+{# Instant search for a table that shows all its rows. Put it above the table, in the same section. #}
+<div class="field" id="table-search-box" hidden>
+    <label for="table-search">{{ label }}</label>
+    <input id="table-search" type="search" placeholder="{{ hint }}" autocomplete="off" spellcheck="false" aria-describedby="table-search-count">
+    <p class="help" id="table-search-count" role="status"></p>
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const box = document.getElementById("table-search-box"), input = document.getElementById("table-search");
+        const simple = text => text.toLowerCase().replace(/\s+/g, " ").trim();
+        // Everything in the row except its buttons, and the card number if the row has one
+        const rows = [...box.closest("section").querySelectorAll("tbody tr")].map(row => [row, simple(
+            [...row.cells].filter(cell => !cell.querySelector("a")).map(cell => cell.textContent).join(" ")
+            + " " + (row.dataset.search || ""))]);
+        function search() {
+            const words = simple(input.value).split(" ");
+            let found = 0;
+            for (const [row, text] of rows) {
+                row.hidden = !words.every(word => text.includes(word));
+                found += !row.hidden;
+            }
+            document.getElementById("table-search-count").textContent =
+                !input.value.trim() ? "" : found ? `Showing ${found} of ${rows.length}` : "No matches. Check the spelling or try fewer letters.";
+        }
+        box.hidden = false;
+        input.addEventListener("input", search);
+        addEventListener("pageshow", search);  // the browser may put the words back after Back or Refresh
+    });
+</script>

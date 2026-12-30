@@ -34,10 +34,10 @@
     {% else %}<p class="muted">No children recorded.</p>{% endif %}
     <h3>Add a child</h3>
     {% include "_form_errors.html" with form=child_form %}
-    <form method="post" novalidate>
+    <form class="stack" method="post" novalidate>
         {% csrf_token %}
         <div class="fields">{% for field in child_form %}{% include "_field.html" %}{% endfor %}</div>
-        <div class="actions" style="margin-top:1rem"><button class="btn secondary" name="add_child" value="true">Add child</button></div>
+        <div class="actions"><button class="btn secondary" name="add_child" value="true">Add child</button></div>
     </form>
 </section>
 {% endblock %}

@@ -84,10 +84,16 @@
     function setError(input, message) {
         const box = input.closest(".field");
         box.querySelectorAll(".field-error").forEach(e => e.remove());
-        inputs(box).forEach(i => message ? i.setAttribute("aria-invalid", "true") : i.removeAttribute("aria-invalid"));
+        const id = "error-" + input.name;
+        inputs(box).forEach(i => {
+            const about = (i.getAttribute("aria-describedby") || "").split(" ").filter(d => d && d !== id);
+            if (message) { i.setAttribute("aria-invalid", "true"); about.push(id); } else i.removeAttribute("aria-invalid");
+            if (about.length) i.setAttribute("aria-describedby", about.join(" ")); else i.removeAttribute("aria-describedby");
+        });
         if (!message) return;
         const note = document.createElement("p");
         note.className = "field-error";
+        note.id = id;
         note.textContent = message;
         box.append(note);
     }
@@ -240,8 +246,10 @@
         if (event.target.closest(".field")?.querySelector(".field-error")) setError(event.target, "");
         remember();
     });
-    document.getElementById("restart").addEventListener("click", () => {
-        if (!confirm("Clear all the answers on this form?")) return;
+    const question = document.getElementById("clear-dialog");
+    document.getElementById("restart").addEventListener("click", () => { question.returnValue = ""; question.showModal(); });
+    question.addEventListener("close", () => {
+        if (question.returnValue !== "clear") return;
         saved = true;
         forget();
         location.reload();

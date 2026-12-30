@@ -6,20 +6,22 @@ import io
 import json
 import re
 import threading
+from datetime import timedelta
 from unittest import mock
 
 import cloudinary
 from dateutil.relativedelta import relativedelta
-from django.contrib.auth.models import Group, User
+from django.contrib.admin.models import LogEntry
+from django.contrib.auth.models import Group, Permission, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import Client, TestCase, TransactionTestCase, override_settings
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 from openpyxl import load_workbook
 from PIL import Image
 
-from . import access, member_list, online
+from . import access, attendance_list, member_list, online
 from .auth import MAX_ATTEMPTS
 from .models import (
     Attendance, Branches, ChurchPositions, Groups, Joinedgroups, LoginAttempt, Member,
@@ -171,7 +173,10 @@ class AccessTests(Data, TestCase):
             "details": ([DETAILS], access.MEMBERS),
             "scanner": (["QR ADMINS MT"], access.ATTENDANCE),
             "two": ([REGISTRANTS, "QR ADMINS ST"], access.REGISTER | access.ATTENDANCE),
+            "unknown-branch": (["Nowhere: Admin"], set()),
         }
+        for role, pages in access.BRANCH_ROLES.items():
+            people[role] = ([f"Mercy Temple: {role}"], pages)
         with mock.patch("cloudinary.config"):
             for name, (groups, pages) in people.items():
                 client = self.user(name, *groups)
@@ -182,6 +187,190 @@ class AccessTests(Data, TestCase):
                     with self.subTest(person=name, page=p.name):
                         self.assertEqual(status != 403, p.name in pages | access.EVERYONE)
                         self.assertLess(status, 500)
+
+    def test_branch_groups_stay_in_their_branch(self):
+        other = Branches.objects.create(branch_name="Shalom Temple")
+        far = Member.objects.create(f_name="Faraway", l_name="Esi", phone_number="0999", church_branch=other,
+                                    church_id="GCOP-000999", member_image="x", gender="male")
+        far_no_photo = Member.objects.create(f_name="Farphoto", l_name="Yaw", church_branch=other)
+        Member.objects.filter(pk=self.member.pk).update(member_image="x")
+        near_no_photo = Member.objects.create(f_name="Nearphoto", l_name="Yaw", church_branch=self.branch)
+        nowhere = Member.objects.create(f_name="Farbranchless", l_name="Kojo")
+        for m in (self.member, far, nowhere):
+            Attendance.objects.create(member=m)
+        MT = "Mercy Temple: "
+        admin = self.user("adm", MT + "Admin")
+        with mock.patch("cloudinary.config"):
+            pages = ["/dashboard/", "/members-without-images/", "/to-print/", "/member-list/", "/attendance-today/",
+                     "/attendance-list/", "/attendance-list/?when=all&columns=surname",
+                     "/search_member/?f_name=Faraway&l_name=&phone_num=0999"]
+            for url in pages:
+                with self.subTest(url=url):
+                    page = admin.get(url)
+                    self.assertEqual(page.status_code, 200)
+                    text = re.sub(r'value="[^"]*"', "", page.content.decode())  # the search box repeats the search
+                    self.assertNotRegex(text, "Faraway|Farphoto|Farbranchless|Shalom")
+            for url in ("/dashboard/", "/to-print/", "/member-list/", "/attendance-today/", "/attendance-list/"):
+                self.assertContains(admin.get(url), "Mensah")
+            self.assertContains(admin.get("/members-without-images/"), near_no_photo.f_name)
+            page = admin.get("/dashboard/").context
+            self.assertEqual((page["members_count"], page["present_count"], page["new_count"]), (2, 1, 2))
+            for m in (far, far_no_photo, nowhere):
+                for url in (f"/print_preview/{m.pk}", f"/members/{m.pk}/edit/", f"/download-pdf/{m.pk}/",
+                            f"/card_details/{m.pk}", f"/upload-member-image/{m.pk}/"):
+                    with self.subTest(url=url):
+                        self.assertEqual(admin.get(url).status_code, 404)
+                        self.assertIn(admin.post(url).status_code, (404, 405))
+            # Asking for another branch in the address does not work
+            page = admin.get(f"/member-list/?columns=surname&branch={other.pk}&download=xlsx")
+            self.assertNotContains(page, "Faraway")
+            self.assertTrue(page.context["form"].errors)
+            files = [load_workbook(io.BytesIO(admin.get(u + "?columns=surname&when=all&download=xlsx").content)).active
+                     for u in ("/member-list/", "/attendance-list/")]
+            for sheet in files:
+                text = str([[c.value for c in row] for row in sheet.rows])
+                self.assertIn("Mensah", text)
+                self.assertIn("Church branch: Mercy Temple", text)
+                self.assertNotRegex(text, "Far|Shalom")
+            with mock.patch("GCOP_.views.ChurchPDF.cell") as cell:
+                with mock.patch("GCOP_.views.ChurchPDF.output", return_value=""):
+                    admin.get(reverse("print_attendance"))
+            self.assertIn("Mensah", str(cell.mock_calls))
+            self.assertNotIn("Far", str(cell.mock_calls))
+
+        # Members can't be registered in, or moved to, another branch
+        reg = self.user("breg", MT + "Registrants")
+        reply = reg.post("/user_form", answers(church_branch="Shalom Temple"))
+        self.assertIn("church_branch", reply.json()["errors"])
+        self.assertEqual(reg.post("/user_form", answers()).status_code, 200)
+        editor = self.user("bed", MT + "Details edit")
+        self.assertNotContains(editor.get(f"/members/{self.member.pk}/edit/"), "Shalom")
+        for wrong in (other.pk, ""):
+            url = f"/members/{self.member.pk}/edit/"
+            context = editor.get(url).context
+            data = {f.html_name: f.value() or "" for form in (context["form"], context["form_1"]) for f in form}
+            editor.post(url, {**data, "token": context["token"], "church_branch": wrong, "save_member": "true"})
+            self.member.refresh_from_db()
+            self.assertEqual(self.member.church_branch, self.branch)
+        editor.post(url, {**data, "token": context["token"], "church_branch": self.branch.pk, "hometown": "Tema"})
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.hometown, "Tema")
+
+        # Looking only: no download
+        viewer = self.user("view", MT + "Attendance list only")
+        page = viewer.get("/attendance-list/?columns=surname&when=all&download=pdf")
+        self.assertContains(page, "Mensah")
+        self.assertNotContains(page, "Download")
+        self.assertNotContains(viewer.get("/dashboard/"), "Mensah")
+
+        # Two branches, and one of the older groups that cover every branch
+        both = self.user("both", MT + "Details edit", "Shalom Temple: Attendance list only")
+        self.assertNotContains(both.get("/member-list/"), "Faraway")
+        self.assertContains(both.get("/attendance-list/?columns=surname&when=all"), "Faraway")
+        self.assertContains(self.user("old", MT + "Details edit", DETAILS).get("/member-list/"), "Faraway")
+
+    def tick(self, client, person, pages, branches, **changes):
+        """Saves the person's page in the Admin area with these boxes ticked."""
+        url = f"/admin/auth/user/{person.pk}/change/"
+        form = client.get(url).context["adminform"].form
+        data = {f.html_name: f.value() for f in form if f.name not in ("last_login", "date_joined", "password")}
+        data = {k: v for k, v in data.items() if v not in (None, False)}
+        data |= {"date_joined_0": "2026-01-01", "date_joined_1": "10:00:00"}
+        return client.post(url, {**data, "app_pages": pages, "app_branches": branches, **changes})
+
+    def test_every_page_tick(self):
+        """Each box opens its pages, and nothing on them leads to a blocked page."""
+        boss = self.user("boss", is_staff=True, is_superuser=True)
+        Member.objects.create(f_name="Withphoto", l_name="Esi", member_image="x", church_branch=self.branch)
+        Attendance.objects.create(member=self.member)
+        with mock.patch("cloudinary.config"):
+            for task, (_, pages) in access.TASKS.items():
+                client = self.user(task)
+                person = User.objects.get(username=task)
+                self.assertEqual(self.tick(boss, person, [task], [self.branch.pk]).status_code, 302)
+                allowed = pages | access.EVERYONE
+                for p in urlpatterns:
+                    if p.name == "login_":
+                        continue
+                    reply = client.get(self.address(p.name, p.pattern))
+                    with self.subTest(task=task, page=p.name):
+                        self.assertEqual(reply.status_code != 403, p.name in allowed)
+                        self.assertLess(reply.status_code, 500)
+                    if reply.status_code == 200 and "html" in reply["Content-Type"]:
+                        for link in set(re.findall(r'<a [^>]*href="(/[^"]*)"', reply.content.decode())):
+                            with self.subTest(task=task, page=p.name, link=link):
+                                self.assertIn(resolve(link.split("?")[0]).url_name, allowed)
+                self.assertEqual(self.tick(boss, person, [], []).status_code, 302)
+                self.assertEqual(access.pages_for(User.objects.get(pk=person.pk)), access.EVERYONE)
+
+    def test_page_ticks_and_branches(self):
+        other = Branches.objects.create(branch_name="Shalom Temple")
+        Member.objects.create(f_name="Faraway", l_name="Esi", church_branch=other)
+        boss = self.user("boss", is_staff=True, is_superuser=True)
+        client = self.user("kofi", "Mercy Temple: Registrants")
+        kofi = User.objects.get(username="kofi")
+        plain_one = Permission.objects.get(codename="view_member")
+        kofi.user_permissions.add(plain_one)
+        self.assertEqual(client.get("/member-list/").status_code, 403)  # Django's own permission opens nothing
+
+        def branches(page):
+            return access.branches_for(User.objects.get(pk=kofi.pk), page)
+
+        self.tick(boss, kofi, ["member_list"], [self.branch.pk])
+        page = client.get("/member-list/")
+        self.assertContains(page, "Mensah")
+        self.assertNotContains(page, "Faraway")
+        self.assertEqual(client.get("/dashboard/").context["members_count"], 1)
+        # The group still works, the ticks don't widen it, and the other permission is kept
+        self.tick(boss, kofi, ["member_list"], [other.pk])
+        self.assertEqual((branches("user_form"), branches("member_list")), ({self.branch.pk}, {other.pk}))
+        self.assertIn(plain_one, kofi.user_permissions.all())
+        self.tick(boss, kofi, ["member_list"], ["all", other.pk])
+        self.assertEqual((branches("user_form"), branches("member_list")), ({self.branch.pk}, None))
+        self.assertContains(client.get("/member-list/"), "Faraway")
+
+        self.assertNotIn("User permissions", str([e.get_change_message() for e in LogEntry.objects.all()]))
+
+        # The boxes show what was saved, and are not repeated among Django's permissions
+        page = boss.get(f"/admin/auth/user/{kofi.pk}/change/")
+        self.assertRegex(page.content.decode(), r'value="member_list"[^>]*checked')
+        self.assertNotContains(page, "Open page: ")
+        self.assertNotContains(boss.get("/admin/auth/group/add/"), "Open page: ")
+
+        # Half an answer is refused and changes nothing
+        self.assertContains(self.tick(boss, kofi, ["find"], []), "Tick at least one branch")
+        self.assertContains(self.tick(boss, kofi, [], ["all"]), "Tick at least one page")
+        self.assertEqual(self.tick(boss, kofi, ["nonsense"], ["all"]).status_code, 200)
+        self.assertIsNone(branches("member_list"))
+
+        # A deleted branch leaves nobody to see, not everybody
+        self.tick(boss, kofi, ["member_list"], [other.pk])
+        Member.objects.filter(church_branch=other).delete()
+        other.delete()
+        page = client.get("/member-list/")
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "Mensah")
+
+        # Staff who may only look at accounts can open the page but not change it
+        looker = self.user("looker", is_staff=True)
+        User.objects.get(username="looker").user_permissions.add(Permission.objects.get(codename="view_user"))
+        self.assertEqual(looker.get(f"/admin/auth/user/{kofi.pk}/change/").status_code, 200)
+        self.assertEqual(looker.post(f"/admin/auth/user/{kofi.pk}/change/", {"app_pages": "find"}).status_code, 403)
+        # New accounts can still be added
+        self.assertEqual(boss.post("/admin/auth/user/add/", {
+            "username": "newone", "usable_password": "true", "password1": "Zx9-kente-88", "password2": "Zx9-kente-88",
+        }).status_code, 302)
+
+    def test_branch_groups_follow_the_branches(self):
+        def names():
+            return {n for n in Group.objects.values_list("name", flat=True) if ": " in n}
+
+        self.assertEqual(names(), {f"Mercy Temple: {r}" for r in access.BRANCH_ROLES})
+        client = self.user("reg", "Mercy Temple: Registrants")
+        self.branch.branch_name = "Grace  Temple"
+        self.branch.save()
+        self.assertEqual(names(), {f"Grace Temple: {r}" for r in access.BRANCH_ROLES})
+        self.assertEqual(client.get("/user_form").status_code, 200)
 
     def test_logged_out_people_see_only_the_login_page(self):
         for p in urlpatterns:
@@ -379,6 +568,165 @@ class PageTests(Data, TestCase):
             reply = self.boss.get("/member-list/", {"columns": columns, "download": "pdf"})
             self.assertTrue(reply.content.startswith(b"%PDF"))
             self.assertIn(f'"GCOP-members_All_{today}.pdf"', reply["Content-Disposition"])
+
+    def test_lists_can_be_searched(self):
+        kofi = Member.objects.create(f_name="Osei", l_name="Kofi Ɔba", phone_number="024-412 3456")
+        for i in range(120):  # more than the preview shows
+            Member.objects.create(f_name="Aaa", l_name=f"Person {i}")
+
+        for address in ("/member-list/", "/attendance-list/"):
+            def names(search, **query):
+                page = self.boss.get(address, {"columns": "surname", "when": "all", "search": search, **query})
+                return [row[1] for row in page.context.get("rows", [])]
+
+            for search in ("osei", "KOFI os", " ɔba ", "0244123456", "024-412", f"gcop-{kofi.pk:06d}"):
+                with self.subTest(address=address, search=search):
+                    self.assertEqual(names(search), ["Osei"])
+            self.assertEqual(names("osei ama"), [])
+            self.assertEqual(names("mensah", gender="male"), [])  # together with the filters
+            self.assertEqual(len(names("")), 100)
+            reply = self.boss.get(address, {"columns": "surname", "when": "all", "search": "osei", "download": "xlsx"})
+            sheet = load_workbook(io.BytesIO(reply.content)).active
+            self.assertEqual([r[1].value for r in sheet.iter_rows(min_row=6)], ["Osei"])
+            self.assertIn("Search: osei", sheet["A2"].value)
+        summary = self.boss.get("/attendance-list/", {"columns": "surname", "when": "all", "search": "osei"}).context["summary"]
+        Attendance.objects.create(member=self.member)
+        self.assertEqual(self.boss.get("/attendance-list/", {
+            "columns": "surname", "when": "all", "search": "osei"}).context["summary"]["came"], summary["came"] + 1)
+
+    def test_every_table_has_a_search_box(self):
+        Member.objects.create(f_name="Mensah", l_name="Yaw", member_image="photo")
+        Attendance.objects.create(member=self.member)
+        for address in ("/dashboard/", "/attendance-today/", "/members-without-images/", "/to-print/",
+                        "/search_member/?f_name=mensah", "/member-list/", "/attendance-list/"):
+            with self.subTest(address=address):
+                page = self.boss.get(address)
+                self.assertContains(page, "<table>", count=1)
+                self.assertContains(page, 'type="search"', count=1)
+        self.assertContains(self.boss.get("/members-without-images/"), 'data-search="GCOP-000001"')
+        self.assertNotContains(self.boss.get("/search_member/?phone_num=0201"), 'type="search"')  # one result
+
+    def test_dashboard_charts(self):
+        def charts(client):
+            return {c["title"]: {b["label"]: b["number"] for b in c["bars"]}
+                    for c in client.get("/dashboard/").context["charts"]}
+
+        today, now = timezone.localdate(), timezone.now()
+        other = Branches.objects.create(branch_name="Shalom Temple")
+        kofi = Member.objects.create(f_name="Osei", l_name="Kofi", gender="Male", church_branch=other,
+                                     date_of_birth=today - relativedelta(years=30), created_at=now - timedelta(days=800))
+        Joinedgroups.objects.create(member=kofi, group_id=5)
+        for member, days in ((self.member, 0), (self.member, 0), (kofi, 0), (kofi, 7), (kofi, 200)):
+            Attendance.objects.create(member=member, scanned_at=now - timedelta(days=days))
+        found = charts(self.boss)
+        self.assertEqual(list(found["Attendance by week"].values()), [0] * 6 + [1, 2])  # once per member each week
+        self.assertEqual(list(found["New members by month"].values()), [0] * 11 + [1])
+        self.assertEqual((found["Members by age"]["18–35"], found["Members by age"]["Unknown"]), (1, 1))
+        self.assertEqual(found["Members by gender"], {"Female": 1, "Male": 1})
+        self.assertEqual(found["Largest church groups"], {"Ushers": 2, "Church Choir": 1})
+        self.assertEqual(found["Members by branch"], {"Mercy Temple": 1, "Shalom Temple": 1})
+
+        page = self.boss.get("/dashboard/")
+        self.assertEqual([c["kind"] for c in page.context["charts"]], ["line", "column", "column", "bar", "pie", "pie"])
+        self.assertContains(page, "<svg", count=7)  # the charts and the theme button
+        self.assertContains(page, 'class="slice"', count=4)
+        self.assertContains(page, "Female: 1 (50%)")
+
+        mine = charts(self.user("near", "Mercy Temple: Admin"))  # one branch only
+        self.assertEqual(mine["Attendance by week"], dict(zip(found["Attendance by week"], [0] * 7 + [1])))
+        self.assertEqual(mine["Members by gender"], {"Female": 1})
+        self.assertEqual(mine["Largest church groups"], {"Church Choir": 1, "Ushers": 1})
+        self.assertNotIn("Members by branch", mine)
+        self.assertEqual(list(charts(self.user("looker", "Mercy Temple: Attendance list only"))), ["Attendance by week"])
+        self.assertEqual(charts(self.user("photo", PHOTOS)), {})
+
+    def test_admin_and_error_pages_look_like_the_app(self):
+        boss = self.user("chief", is_staff=True, is_superuser=True)
+        page = boss.get("/admin/")
+        self.assertContains(page, "GCOP Admin")
+        self.assertContains(page, "Church branches")
+        self.assertNotContains(page, "Branchess")
+        page = boss.get("/admin/GCOP_/member/?o=2")  # sorted by surname
+        self.assertContains(page, "Other names")
+        self.assertNotContains(page, "F name")
+        self.assertContains(boss.get(f"/admin/GCOP_/member/{self.member.pk}/change/"), "Next of kin")
+        self.assertContains(boss.get(f"/admin/GCOP_/branches/{self.branch.pk}/change/"), "<h2>Mercy Temple</h2>", html=True)
+        with mock.patch("GCOP_.views.own_branch", side_effect=RuntimeError), self.assertLogs("django.request", "ERROR"):
+            self.assertContains(boss.get("/to-print/"), "This page could not be shown", status_code=500)
+
+    def test_admin_tables_can_be_searched(self):
+        ChurchPositions.objects.create(member=self.member, position_name="Usher")
+        Relations.objects.create(f_name="Mensah", l_name="Esi", relationship="child")
+        boss = self.user("chief", is_staff=True, is_superuser=True)
+        for table, search in (("member", "mensah"), ("member", str(self.member.pk)), ("branches", "mercy"),
+                              ("groups", "choir"), ("joinedgroups", "choir"), ("churchpositions", "usher"),
+                              ("relations", "esi")):
+            with self.subTest(table=table, search=search):
+                page = boss.get(f"/admin/GCOP_/{table}/", {"q": search})
+                self.assertEqual(page.context["cl"].result_count, 1)
+                self.assertEqual(boss.get(f"/admin/GCOP_/{table}/", {"q": "zzz"}).context["cl"].result_count, 0)
+
+    def test_registration_checklist(self):
+        self.assertContains(self.boss.get("/user_form"), 'href="/registration-checklist/"')
+        reply = self.boss.get("/registration-checklist/")
+        self.assertTrue(reply.content.startswith(b"%PDF"))
+        self.assertIn("GCOP-registration-checklist.pdf", reply["Content-Disposition"])
+
+    def test_attendance_list(self):
+        today = timezone.localdate()
+        noon = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
+        ago = lambda days, hour=9: noon.replace(hour=hour) - timedelta(days=days)
+        other = Branches.objects.create(branch_name="Shalom Temple")
+
+        def person(name, days=(), branch=self.branch, registered=400, hour=9):
+            m = Member.objects.create(f_name=name, l_name="X", church_branch=branch, created_at=ago(registered))
+            for d in days:
+                Attendance.objects.create(member=m, scanned_at=ago(d, hour))
+            return m
+
+        person("Always", (0, 7, 14, 70))
+        person("Gone", (70,), hour=15)
+        person("New", registered=8)  # two services since then
+        person("Elsewhere", (), other)  # that branch had no services
+        person("Nobranch", (), None)
+
+        def rows(**query):
+            page = self.boss.get("/attendance-list/", {"when": "all", "columns": ["surname"], **query})
+            return [r[1:] for r in page.context.get("rows", [])], page
+
+        def names(**query):
+            return [r[0] for r in rows(**query)[0]]
+
+        self.assertEqual(names(), ["Always", "Elsewhere", "Gone", "Mensah", "New", "Nobranch"])
+        week = {"when": "week", "day": today}
+        self.assertEqual(names(**week, who="came"), ["Always"])
+        self.assertEqual(names(**week, who="missed"), ["Gone", "Mensah", "New", "Nobranch"])
+        self.assertEqual(names(who="never"), ["Elsewhere", "Mensah", "New", "Nobranch"])
+        self.assertEqual(names(away="28"), ["Gone"])
+        self.assertEqual(names(often="every"), ["Always"])
+        self.assertEqual(names(often="rarely"), ["Gone"])
+        self.assertEqual(names(time_from="14:00"), ["Gone"])
+        self.assertEqual(names(time_to="09:00"), ["Always"])
+        self.assertEqual(names(least="2", who="missed"), ["Nobranch"])  # only the day with two people
+        self.assertEqual(rows(least="2")[1].context["summary"]["services"], 1)
+        reply = self.boss.get("/attendance-list/", {"when": "all", "away": "28", "columns": "surname", "download": "pdf"})
+        self.assertIn(f"All-time_Away-4-weeks-or-more_{today}.pdf", reply["Content-Disposition"])
+        self.assertEqual(names(when="dates", start=today - timedelta(days=70), end=today - timedelta(days=70),
+                               who="came"), ["Always", "Gone"])
+        columns = ["surname", "times", "missed", "held", "rate", "last", "away", "row"]
+        found = {r[0]: r[1:] for r in rows(columns=columns)[0]}
+        self.assertEqual(found["Gone"][:4] + found["Gone"][5:], ["1", "3", "4", "25", "2 months", "3"])
+        self.assertEqual(found["New"], ["0", "2", "2", "0", "Never", "Never came", "2"])
+        self.assertEqual(found["Elsewhere"][:4], ["0", "0", "0", ""])
+        self.assertContains(rows(who="missed", time_from="10:00")[1], "have no check-in time")
+        page = self.boss.get("/attendance-list/")
+        for _, query in page.context["shortcuts"]:
+            self.assertFalse(self.boss.get(f"/attendance-list/?{query}").context["form"].errors)
+        everything = {"when": "all", "columns": list(attendance_list.COLUMNS)}
+        for kind, start in (("pdf", b"%PDF"), ("xlsx", b"PK")):
+            reply = self.boss.get("/attendance-list/", {**everything, "download": kind})
+            self.assertTrue(reply.content.startswith(start))
+            self.assertIn(f"GCOP-attendance_All-time_{today}.{kind}", reply["Content-Disposition"])
 
     def test_pdfs_accept_ghanaian_letters_and_emoji(self):
         Member.objects.filter(pk=self.member.pk).update(

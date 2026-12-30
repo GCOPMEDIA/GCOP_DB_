@@ -9,7 +9,9 @@
         // Before the page draws, so it never flashes the wrong theme
         (function () {
             const device = matchMedia("(prefers-color-scheme: dark)");
-            function saved() { try { return localStorage.getItem("theme"); } catch (e) { return null; } }
+            function saved() {  // Admin keeps its choice in the same place, and its "auto" means the device's
+                try { const t = localStorage.getItem("theme"); return t === "dark" || t === "light" ? t : null; } catch (e) { return null; }
+            }
             function apply() {
                 const theme = saved() || (device.matches ? "dark" : "light");
                 document.documentElement.dataset.theme = theme;
@@ -61,6 +63,16 @@
     {% block content %}{% endblock %}
 </main>
 <script>document.querySelector(".menu [aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" });</script>
+<script>
+    // Screen readers read each error together with its box
+    document.querySelectorAll(".field-error").forEach((error, number) => {
+        error.id = `error-${number}`;
+        error.closest(".field")?.querySelectorAll("input, select, textarea").forEach(input => {
+            input.setAttribute("aria-invalid", "true");
+            input.setAttribute("aria-describedby", `${input.getAttribute("aria-describedby") || ""} ${error.id}`.trim());
+        });
+    });
+</script>
 {% if user.is_authenticated %}<script>
     // Lets the dashboard show who is online: see online.py
     setInterval(() => { if (!document.hidden) fetch("{% url 'still_here' %}", { cache: "no-store", redirect: "manual" }).catch(() => {}); }, 60000);

@@ -9,6 +9,7 @@ urlpatterns = [
     path("", login_, name="login_"),
     path("still-here", still_here, name="still_here"),
     path("user_form", user_form_view, name="user_form"),
+    path("registration-checklist/", registration_checklist, name="registration_checklist"),
     path(
         "registration-complete/<int:member_id>/",
         registration_complete,
@@ -32,6 +33,7 @@ urlpatterns = [
     path("download-pdf/<int:member_id>/", download_pdf, name="download_pdf"),
     path("to-print/", to_print, name="to_print"),
     path("member-list/", member_list, name="member_list"),
+    path("attendance-list/", attendance_list, name="attendance_list"),
     path("save_qr/", qr_code, name="qr_code"),
     path("card_details/<member_id>", card_details, name="card_details"),
     path("check-id", check_id, name="check_id"),

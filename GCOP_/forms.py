@@ -131,6 +131,14 @@ class FurtherQuestionsForm(forms.Form):
     )
     position = forms.CharField(max_length=250, label="Position held")
 
+    def __init__(self, *args, branches=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if branches is not None:  # people who look after one branch register for that branch
+            self.fields["church_branch"].choices = [
+                (b.branch_name, b.branch_name)
+                for b in Branches.objects.filter(pk__in=branches).order_by("branch_name")
+            ]
+
 
 class NextForm(forms.Form):
     child_first_name = forms.CharField(max_length=250, label="Child's surname")
@@ -195,7 +203,7 @@ class SpouseForm(forms.Form):
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from PIL import Image
-from .models import Groups, Joinedgroups, Member
+from .models import Branches, Groups, Joinedgroups, Member
 
 
 class MemberImageUploadForm(forms.ModelForm):
@@ -297,7 +305,7 @@ class EditMemberForm(forms.ModelForm):
             "history": forms.Textarea(attrs={"rows": 4}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, branches=None, **kwargs):
         super().__init__(*args, **kwargs)
         for name, choices in (("gender", gender_choices), ("marital_status", married_status)):
             choices = [("", "Not recorded")] + choices
@@ -307,6 +315,10 @@ class EditMemberForm(forms.ModelForm):
             self.fields[name].widget = forms.Select(choices=choices)
         self.fields["church_branch"].label_from_instance = lambda b: b.branch_name
         self.fields["church_branch"].empty_label = "Not recorded"
+        if branches is not None:  # people who look after one branch can't move members out of it
+            field = self.fields["church_branch"]
+            field.queryset = field.queryset.filter(pk__in=branches)
+            field.required, field.empty_label = True, None
 
 
 class EditGroupsForm(forms.Form):

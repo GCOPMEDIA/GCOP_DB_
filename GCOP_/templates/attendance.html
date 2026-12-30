@@ -11,7 +11,9 @@
     <div class="stat"><strong>{{ male_count }}</strong>Male</div>
     <div class="stat"><strong>{{ female_count }}</strong>Female</div>
 </section>
-<section class="card"><div class="table-wrap"><table>
+<section class="card">
+{% include "_table_search.html" with label="Search who checked in" hint="Name or time, such as Ama or 9:05" %}
+<div class="table-wrap"><table>
     <thead><tr><th scope="col">Name</th><th scope="col">Time</th></tr></thead>
     <tbody>{% for member in members %}<tr><td>{{ member.name }}</td><td>{{ member.time|time:"g:i A" }}</td></tr>{% endfor %}</tbody>
 </table></div></section>
@@ -19,7 +21,7 @@
 <section class="card empty">
     <h2>Nobody has checked in yet today</h2>
     <p class="muted">Names appear here as members' cards are scanned.</p>
-    <div class="actions"><a class="btn" href="{% url 'qr_code' %}">Scan a card</a></div>
+    <div class="actions">{% if "qr_code" in can_open %}<a class="btn" href="{% url 'qr_code' %}">Scan a card</a>{% endif %}</div>
 </section>
 {% endif %}
 {% endblock %}

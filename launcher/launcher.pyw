@@ -6,9 +6,10 @@ import threading
 import tkinter as tk
 import traceback
 import webbrowser
+import winreg
 from datetime import datetime, timedelta
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import backup
@@ -16,8 +17,43 @@ import common
 from engine import Engine
 
 TITLE = "GCOP Membership System"
-COLOURS = {"ok": "#1a7f37", "busy": "#b26a00", "off": "#6b7280", "bad": "#c62828"}
 SYMBOLS = {"ok": "●", "busy": "◌", "off": "○", "bad": "▲"}
+FONT = "Segoe UI"
+
+# The window follows Windows: light, dark or a contrast theme. Text is at least 4.5:1 on its background.
+LOOKS = {
+    "light": dict(back="#f5f3f9", text="#211a2b", quiet="#5d5469", line="#857b93", field="#ffffff",
+                  button="#ffffff", hover="#efe8f8", link="#663399", main="#663399", main_hover="#4f2579",
+                  main_text="#ffffff", ok="#17653a", busy="#8a4b00", off="#5d5469", bad="#a61b2b"),
+    "dark": dict(back="#17121f", text="#f1ecf7", quiet="#bdb2cb", line="#8f82a1", field="#1b1524",
+                 button="#231c2e", hover="#35274b", link="#cdaef3", main="#8553be", main_hover="#7343ab",
+                 main_text="#ffffff", ok="#8fdeb0", busy="#ffc46b", off="#bdb2cb", bad="#ffa3ae"),
+    "contrast": dict(back="SystemWindow", text="SystemWindowText", quiet="SystemWindowText",
+                     line="SystemWindowText", field="SystemWindow", button="SystemButtonFace",
+                     hover="SystemButtonFace", link="SystemButtonText", main="SystemHighlight",
+                     main_hover="SystemHighlight", main_text="SystemHighlightText", ok="SystemWindowText",
+                     busy="SystemWindowText", off="SystemWindowText", bad="SystemWindowText"),
+}
+
+
+def setting(path, name, otherwise):
+    """One of the user's Windows settings."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+            return winreg.QueryValueEx(key, name)[0]
+    except OSError:
+        return otherwise
+
+
+def windows_look():
+    try:
+        contrast = int(setting(r"Control Panel\Accessibility\HighContrast", "Flags", 0)) & 1
+    except ValueError:
+        contrast = 0
+    if contrast:
+        return "contrast"
+    light = setting(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1)
+    return "light" if light else "dark"
 
 
 class Window:
@@ -28,58 +64,168 @@ class Window:
         self.backing_up = False
         self.backup_note = ""
         self.busy = ""
+        self.look = None
 
         root.title(TITLE)
-        root.resizable(False, False)
         icon = common.DATA / "gcop.ico"
         if icon.exists():
             root.iconbitmap(str(icon))
-        ttk.Style().configure("TButton", font=("Segoe UI", 10), padding=6)
+        # Text size from Windows Settings > Accessibility
+        larger = max(100, min(225, setting(r"Software\Microsoft\Accessibility", "TextScaleFactor", 100))) / 100
+        root.tk.call("tk", "scaling", root.tk.call("tk", "scaling") * larger)
+        root.bind_class("TButton", "<Return>", lambda event: event.widget.invoke())
 
         box = tk.Frame(root, padx=24, pady=20)
-        box.pack()
-        tk.Label(box, text=TITLE, font=("Segoe UI Semibold", 16)).grid(
-            row=0, column=0, columnspan=3, sticky="w", pady=(0, 12))
+        box.pack(fill="both", expand=True)
+        box.columnconfigure(2, weight=1)
+        self.text(box, TITLE, 16, bold=True).grid(row=0, column=0, columnspan=3, sticky="w")
+        self.text(box, "Keep this window open and this PC on while people use the app.", 10, "quiet").grid(
+            row=1, column=0, columnspan=3, sticky="w", pady=(2, 12))
         self.rows = {}
-        for number, name in enumerate(("Database", "App", "Online now", "Public link", "Last backup"), 1):
+        for number, name in enumerate(("Database", "App", "Online now", "Public link", "Last backup"), 2):
             dot = tk.Label(box, font=("Segoe UI Symbol", 12), width=2)
             dot.grid(row=number, column=0, sticky="w", pady=3)
-            tk.Label(box, text=name, font=("Segoe UI", 11), width=12, anchor="w").grid(
-                row=number, column=1, sticky="w")
-            text = tk.Label(box, font=("Segoe UI", 11), width=44, anchor="w", justify="left",
-                            wraplength=370)
-            text.grid(row=number, column=2, sticky="w")
+            self.text(box, name, 11, "quiet", width=12).grid(row=number, column=1, sticky="w")
+            text = self.text(box, "", 11, width=44, wraplength="278p")
+            text.grid(row=number, column=2, sticky="we")
             self.rows[name] = (dot, text)
 
         self.link = tk.StringVar()
-        ttk.Entry(box, textvariable=self.link, state="readonly", font=("Segoe UI", 11),
-                  width=58).grid(row=6, column=0, columnspan=3, sticky="we", pady=(14, 4))
+        ttk.Entry(box, textvariable=self.link, state="readonly", font=(FONT, 11), width=58).grid(
+            row=7, column=0, columnspan=3, sticky="we", pady=(14, 4))
 
         main = tk.Frame(box)
-        main.grid(row=7, column=0, columnspan=3, sticky="we", pady=6)
-        self.open = ttk.Button(main, text="Open the app",
+        main.grid(row=8, column=0, columnspan=3, sticky="we", pady=(6, 0))
+        extra = tk.Frame(box)
+        extra.grid(row=9, column=0, columnspan=3, sticky="we")
+        self.open = ttk.Button(main, text="Open the app", style="Main.TButton",
                                command=lambda: webbrowser.open(common.LOCAL_URL))
-        self.power = ttk.Button(main, text="Start", command=self.toggle_app)
         self.share = ttk.Button(main, text="Share online", command=self.toggle_share)
         self.copy = ttk.Button(main, text="Copy link", command=self.copy_link)
-        extra = tk.Frame(box)
-        extra.grid(row=8, column=0, columnspan=3, sticky="we")
+        self.again = ttk.Button(main, text="Restart", command=self.restart_app)
+        self.power = ttk.Button(main, text="Start", command=self.toggle_app)
         self.save = ttk.Button(extra, text="Back up now", command=self.start_backup)
-        folder = ttk.Button(extra, text="Second backup folder…", command=self.choose_folder)
+        self.folder = ttk.Button(extra, text="Second backup folder…", command=self.choose_folder)
         self.address = ttk.Button(extra, text="Web address…", command=self.choose_domain)
-        for row in ((self.open, self.power, self.share, self.copy),
-                    (self.save, folder, self.address)):
+        for row in ((self.open, self.share, self.copy, self.again, self.power),
+                    (self.save, self.folder, self.address)):
             for button in row:
-                button.pack(side="left", expand=True, fill="x", padx=3, pady=3)
+                button.pack(side="left", expand=True, fill="x", padx=3, pady=4)
 
-        tk.Label(box, text="Keep this window open and this PC on while people use the app.",
-                 font=("Segoe UI", 9), fg="#6b7280").grid(
-            row=9, column=0, columnspan=3, sticky="w", pady=(10, 0))
+        # Every button is also in the menus: (button, keys shown, keys to listen for)
+        self.entries = []
+        bar = tk.Menu(root)
+        for title, items in (
+                ("App", ((self.open, "Ctrl+O", "<Control-o>"), (self.again, "Ctrl+R", "<Control-r>"),
+                         (self.power, "", ""))),
+                ("Sharing", ((self.share, "", ""), (self.copy, "Ctrl+L", "<Control-l>"),
+                             (self.address, "", ""))),
+                ("Backup", ((self.save, "Ctrl+B", "<Control-b>"), (self.folder, "", "")))):
+            menu = tk.Menu(bar, tearoff=False)
+            for button, shown, keys in items:
+                menu.add_command(label=button["text"], accelerator=shown, command=button.invoke)
+                self.entries.append((menu, menu.index("end"), button))
+                if keys:
+                    root.bind(keys, lambda event, b=button: b.invoke())
+            if title == "App":
+                menu.add_separator()
+                menu.add_command(label="Close", accelerator="Alt+F4", command=self.close)
+            bar.add_cascade(label=title, menu=menu, underline=0)
+        root.config(menu=bar)
 
+        self.dress()
+        root.update_idletasks()
+        root.minsize(root.winfo_reqwidth(), root.winfo_reqheight())
+        root.resizable(True, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
         threading.Thread(target=self.work, daemon=True).start()
         self.do("start", self.engine.start)
         self.refresh()
+
+    # ---- how it looks
+    @staticmethod
+    def text(parent, words, size, colour="text", bold=False, **options):
+        label = tk.Label(parent, text=words, font=(FONT + " Semibold" if bold else FONT, size),
+                         anchor="w", justify="left", **options)
+        label.colour = colour
+        return label
+
+    def dress(self):
+        """Use the colours Windows is set to."""
+        look = windows_look()
+        if look == self.look:
+            return
+        self.look, c = look, LOOKS[look]
+        style = ttk.Style()
+        style.theme_use("clam")
+        for name, back, hover, front, line in (
+                ("TButton", c["button"], c["hover"], c["link"], c["line"]),
+                ("Main.TButton", c["main"], c["main_hover"], c["main_text"], c["main"])):
+            style.configure(name, font=(FONT, 10), padding=(10, 7), background=back, foreground=front,
+                            bordercolor=line, lightcolor=back, darkcolor=back, focuscolor=front)
+            style.map(name, background=[("disabled", c["back"]), ("active", hover)],
+                      foreground=[("disabled", c["quiet"])], bordercolor=[("focus", c["text"])],
+                      lightcolor=[("disabled", c["back"]), ("focus", c["text"]), ("active", hover)],
+                      darkcolor=[("disabled", c["back"]), ("focus", c["text"]), ("active", hover)])
+        style.configure("TEntry", padding=6, fieldbackground=c["field"], foreground=c["text"],
+                        insertcolor=c["text"], bordercolor=c["line"], lightcolor=c["field"], darkcolor=c["field"],
+                        selectbackground=c["main"], selectforeground=c["main_text"])
+        style.map("TEntry", fieldbackground=[("readonly", c["field"])], foreground=[("readonly", c["text"])],
+                  bordercolor=[("focus", c["link"])], lightcolor=[("focus", c["link"])])
+        self.paint(self.root)
+
+    def paint(self, widget):
+        c = LOOKS[self.look]
+        if isinstance(widget, (tk.Tk, tk.Toplevel)):
+            widget.configure(bg=c["back"])
+            widget.update_idletasks()
+            dark = ctypes.c_int(self.look == "dark")  # the title bar too
+            try:
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    ctypes.windll.user32.GetParent(widget.winfo_id()), 20, ctypes.byref(dark), 4)
+            except OSError:
+                pass
+        elif isinstance(widget, tk.Label):
+            widget.configure(bg=c["back"], fg=c[getattr(widget, "colour", "text")])
+        elif isinstance(widget, tk.Frame):
+            widget.configure(bg=c["back"])
+        for child in widget.winfo_children():
+            if not isinstance(child, tk.Menu):
+                self.paint(child)
+
+    def dialog(self, title):
+        form = tk.Toplevel(self.root, padx=24, pady=20)
+        form.withdraw()
+        form.title(title)
+        form.resizable(False, False)
+        if self.root.state() == "normal":
+            form.transient(self.root)
+        form.bind("<Escape>", lambda event: form.destroy())
+        return form
+
+    def present(self, form, first):
+        self.paint(form)
+        form.geometry(f"+{max(0, self.root.winfo_rootx() + 40)}+{max(0, self.root.winfo_rooty() + 40)}")
+        form.deiconify()
+        form.grab_set()
+        first.focus()
+
+    def ask(self, question, details, action):
+        """True if they choose the action. Cancel is the default, so Enter or Esc changes nothing."""
+        form, chosen = self.dialog(TITLE), []
+        self.text(form, question, 13, bold=True).pack(anchor="w")
+        self.text(form, details, 11, "quiet", wraplength="300p").pack(anchor="w", pady=(6, 18))
+
+        def choose():
+            chosen.append(True)
+            form.destroy()
+
+        ttk.Button(form, text=action, command=choose).pack(side="right")
+        cancel = ttk.Button(form, text="Cancel", command=form.destroy)
+        cancel.pack(side="right", padx=8)
+        self.present(form, cancel)
+        form.wait_window()
+        return bool(chosen)
 
     # ---- slow work happens off the window's thread, one thing at a time
     def do(self, name, action):
@@ -112,11 +258,15 @@ class Window:
         self.power["text"] = "Stop" if engine.wanted else "Start"
         self.share["text"] = "Stop sharing" if engine.link else "Share online"
         self.enable(self.power, not self.busy)
+        self.enable(self.again, not self.busy and engine.wanted)
         self.enable(self.open, running)
         self.enable(self.share, not self.busy and (running or engine.link))
         self.enable(self.copy, engine.link)
         self.enable(self.address, not self.busy and not engine.link)
         self.enable(self.save, not self.backing_up)
+        for menu, number, button in self.entries:
+            menu.entryconfig(number, label=button["text"], state="disabled" if button.instate(["disabled"]) else "normal")
+        self.dress()
         self.root.after(300, self.refresh)
 
     @staticmethod
@@ -125,8 +275,9 @@ class Window:
 
     def show(self, name, state, text):
         dot, label = self.rows[name]
-        dot.config(text=SYMBOLS[state], fg=COLOURS[state])
-        label.config(text=text, fg=COLOURS["bad"] if state == "bad" else "SystemWindowText")
+        dot.colour, label.colour = state, "bad" if state == "bad" else "text"
+        dot.config(text=SYMBOLS[state], fg=LOOKS[self.look][dot.colour])
+        label.config(text=text, fg=LOOKS[self.look][label.colour])
 
     def online_status(self):
         count = self.engine.online
@@ -153,39 +304,42 @@ class Window:
     def toggle_app(self):
         if not self.engine.wanted:
             self.do("start", self.engine.start)
-        elif messagebox.askyesno(TITLE, "Stop the app? Nobody will be able to use it.", icon="warning"):
+        elif self.ask("Stop the app?", "Nobody will be able to use it until you start it again.", "Stop the app"):
             self.do("stop", self.engine.stop)
+
+    def restart_app(self):
+        if self.ask("Restart the app?", "People using it will have to wait about half a minute. "
+                    "The public link stays the same.", "Restart"):
+            self.do("restart", self.engine.restart)
 
     def toggle_share(self):
         if self.engine.link:
             self.do("share", self.engine.stop_sharing)
-        elif messagebox.askokcancel(
-                TITLE, "Anyone with the link can reach the login page.\n\n"
-                "Send it only to people who have an account."):
+        elif self.ask("Share the app online?", "Anyone with the link can reach the login page. "
+                      "Send it only to people who have an account.", "Share online"):
             self.do("share", self.engine.start_sharing)
 
     def choose_domain(self):
         """Use our own domain instead of a temporary link."""
-        form = tk.Toplevel(self.root, padx=20, pady=16)
-        form.title("Web address")
-        form.resizable(False, False)
-        form.transient(self.root)
+        form = self.dialog("Web address")
         config = common.load_config()
         fields = []
         for text, value, hide in (
                 ("Web address, for example members.example.org", config.get("domain", ""), ""),
                 ("Tunnel key from Cloudflare (starts with eyJ)", config.get("tunnel_key", ""), "•")):
-            tk.Label(form, text=text, font=("Segoe UI", 10)).pack(anchor="w")
-            field = ttk.Entry(form, width=52, show=hide, font=("Segoe UI", 11))
+            self.text(form, text, 11).pack(anchor="w")
+            field = ttk.Entry(form, width=52, show=hide, font=(FONT, 11))
             field.insert(0, value)
             field.pack(pady=(2, 12))
             fields.append(field)
+        problem = self.text(form, "", 11, "bad", wraplength="330p")
 
         def save():
             try:
                 domain, key = common.read_domain(fields[0].get(), fields[1].get())
             except common.SetupError as exc:
-                messagebox.showerror(TITLE, str(exc), parent=form)
+                problem.config(text=f"▲ {exc}")
+                problem.pack(anchor="w", pady=(0, 12), after=fields[1])
                 return
             common.save_config(domain=domain, tunnel_key=key, share_on_start=False)
             form.destroy()
@@ -194,10 +348,10 @@ class Window:
             common.save_config(domain="", tunnel_key="", share_on_start=False)
             form.destroy()
 
-        ttk.Button(form, text="Save", command=save).pack(side="right")
-        ttk.Button(form, text="Use temporary links", command=remove).pack(side="right", padx=6)
-        form.grab_set()
-        fields[0].focus()
+        ttk.Button(form, text="Save", style="Main.TButton", command=save).pack(side="right")
+        ttk.Button(form, text="Cancel", command=form.destroy).pack(side="right", padx=8)
+        ttk.Button(form, text="Use temporary links", command=remove).pack(side="left")
+        self.present(form, fields[0])
 
     def copy_link(self):
         self.root.clipboard_clear()
@@ -225,9 +379,9 @@ class Window:
             self.start_backup()
 
     def close(self):
-        if self.engine.wanted and not messagebox.askyesno(
-                TITLE, "Close and stop the app? Nobody will be able to use it.\n\n"
-                "To keep it running, choose No and minimise the window.", icon="warning"):
+        if self.engine.wanted and not self.ask(
+                "Close and stop the app?", "Nobody will be able to use it. "
+                "To keep it running, choose Cancel and minimise this window.", "Close and stop"):
             return
         self.root.destroy()  # Windows then ends the app and the link: see engine.Job
 
