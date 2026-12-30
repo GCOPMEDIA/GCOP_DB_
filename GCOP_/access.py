@@ -6,7 +6,7 @@ here can only be opened by superusers.
 """
 from django.shortcuts import render
 
-EVERYONE = {"login_", "dashboard"}
+EVERYONE = {"login_", "dashboard", "still_here"}
 
 REGISTER = {"user_form", "registration_complete"}
 PHOTOS = {"members_without_images", "upload_member_image"}
@@ -17,6 +17,7 @@ MEMBERS = {
     "edit_member",
     "download_pdf",
     "card_details",
+    "member_list",
 }
 ATTENDANCE = {
     "qr_code",

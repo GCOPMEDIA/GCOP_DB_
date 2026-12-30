@@ -193,13 +193,46 @@ class SpouseForm(forms.Form):
 
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+from PIL import Image
 from .models import Groups, Joinedgroups, Member
 
 
 class MemberImageUploadForm(forms.ModelForm):
+    """Checks the photo before it is sent to Cloudinary. ID cards need width >= height."""
+
     class Meta:
         model = Member
         fields = ["member_image"]
+        labels = {"member_image": "Photo"}
+        help_texts = {
+            "member_image": "Use a landscape (wide) or square photo. Portrait (tall) photos don't fit the ID card."
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Naming the types also makes iPhones send JPEG instead of HEIC
+        if "member_image" in self.fields:  # hidden from view-only admins
+            self.fields["member_image"].widget.attrs["accept"] = "image/jpeg,image/png,image/webp"
+
+    def clean_member_image(self):
+        photo = self.cleaned_data["member_image"]
+        if not isinstance(photo, UploadedFile):
+            return photo  # nothing new was chosen
+        try:
+            photo.seek(0)
+            with Image.open(photo, formats=["JPEG", "PNG", "WEBP"]) as image:
+                width, height = image.size
+                turned = image.getexif().get(0x0112) in (5, 6, 7, 8)
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            raise forms.ValidationError("This file can't be read as a photo. Please use a JPG, PNG or WebP photo.")
+        if turned:  # phones often save a tall photo sideways with a "turn me" note
+            width, height = height, width
+        if width < height:
+            raise forms.ValidationError(
+                "This photo is portrait (taller than it is wide). Please upload a landscape or square photo."
+            )
+        return photo
 
 
 from django import forms

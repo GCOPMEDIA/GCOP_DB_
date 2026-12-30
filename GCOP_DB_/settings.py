@@ -38,6 +38,7 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "True").strip().lower() in ("1", "true", 
 # Send login cookies over HTTPS only when not in local debug mode
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+CSRF_FAILURE_VIEW = "GCOP_.views.csrf_failure"
 
 # Limits wrong passwords: see GCOP_/auth.py
 AUTHENTICATION_BACKENDS = ["GCOP_.auth.LimitedModelBackend"]
@@ -78,6 +79,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     # Then checks the user's groups: see GCOP_/access.py
     "GCOP_.access.GroupAccessMiddleware",
+    "GCOP_.online.OnlineMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

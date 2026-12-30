@@ -1,4 +1,5 @@
 from django.contrib import admin
+from .forms import MemberImageUploadForm
 from .models import *
 
 # Users and groups are managed with Django's own screens, which hide passwords.
@@ -7,9 +8,19 @@ from .models import *
 admin.site.register(Branches)
 admin.site.register(Groups)
 admin.site.register(Joinedgroups)
-admin.site.register(Member)
 admin.site.register(ChurchPositions)
 admin.site.register(Relations)
+
+
+class MemberAdminForm(MemberImageUploadForm):
+    """All the member's details, with the same photo check as the app."""
+    class Meta(MemberImageUploadForm.Meta):
+        fields = "__all__"
+
+
+@admin.register(Member)
+class MemberAdmin(admin.ModelAdmin):
+    form = MemberAdminForm
 
 
 @admin.register(MemberChange)

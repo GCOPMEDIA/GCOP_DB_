@@ -46,7 +46,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 100%/1.5 system-ui, "Segoe UI", sans-serif; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--text); font: 100%/1.5 system-ui, "Segoe UI", sans-serif; }
+/* Page colour on its own full-screen layer. iPhones don't repaint the space below
+   the content when the theme changes if the colour is only on html or body. */
+body::after { content: ""; position: fixed; inset: 0; z-index: -2; background: var(--bg); pointer-events: none; }
 /* Church logo behind every page. Raise the opacity for a stronger logo;
    above about 0.16, small text outside the white boxes gets hard to read. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("../images/logo.png") center / contain no-repeat; opacity: 0.15; pointer-events: none; }
@@ -117,6 +121,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .field { min-width: 0; }
 .field.wide { grid-column: 1 / -1; }
+.fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 label, legend { font-weight: 550; padding: 0; }
 .optional { color: var(--muted); font-weight: 400; }
@@ -128,6 +133,11 @@ label, legend { font-weight: 550; padding: 0; }
 .choices > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 1rem; margin-top: 0.3rem; }
 .choices > div label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-weight: 400; cursor: pointer; }
 .choices input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+
+/* Tick lists that open and close */
+.picker { border-top: 1px solid var(--line); padding-top: 0.5rem; }
+.picker summary { min-height: 2.75rem; display: list-item; padding: 0.6rem 0; font-weight: 550; cursor: pointer; }
+.picker .btn { margin-top: 0.5rem; }
 
 /* Registration progress */
 .progress { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0; padding: 0; font-size: 0.875rem; color: var(--muted); }
@@ -158,6 +168,7 @@ body > .theme-toggle { position: absolute; top: 1rem; right: 1rem; }
 
 @media (max-width: 40rem) {
   .fields { grid-template-columns: 1fr; }
+  .fields.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand span, .account .who { display: none; }
   .stats { gap: 0.5rem; }
   .stat { padding: 0.75rem; }
@@ -178,7 +189,7 @@ body > .theme-toggle { position: absolute; top: 1rem; right: 1rem; }
   .site-header { background: var(--surface); backdrop-filter: none; border-bottom: 2px solid var(--text); }
 }
 @media print {
-  body::before { display: none; }
+  body::before, body::after { display: none; }
   .site-header, .actions, .notice { display: none; }
-  body { background: #fff; }
+  html, body { background: #fff; }
 }

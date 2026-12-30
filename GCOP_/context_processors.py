@@ -5,6 +5,7 @@ MENU = [
     ("dashboard", "Dashboard"),
     ("user_form", "Register member"),
     ("member_form_view", "Find member"),
+    ("member_list", "Member list"),
     ("members_without_images", "Missing photos"),
     ("to_print", "To print"),
     ("qr_code", "Scan QR"),

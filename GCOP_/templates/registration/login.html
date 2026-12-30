@@ -5,7 +5,8 @@
 <img class="login-logo" src="{% static 'images/logo.png' %}" alt="God's Church of Peace">
 <h1 style="text-align:center">Log in to GCOP Members</h1>
 {% if wait_minutes %}<p class="notice error" role="alert">Too many wrong passwords for this username. Please wait {{ wait_minutes }} minutes, then try again.</p>
-{% elif login_failed %}<p class="notice error" role="alert">That username and password don't match. Please try again.</p>{% endif %}
+{% elif login_failed %}<p class="notice error" role="alert">That username and password don't match. Please try again.</p>
+{% elif expired %}<p class="notice" role="status">The login page was out of date, so we refreshed it. Please log in again. If this keeps happening, allow cookies for this site.</p>{% endif %}
 <form class="card stack" method="post" action="{% url 'login_' %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">

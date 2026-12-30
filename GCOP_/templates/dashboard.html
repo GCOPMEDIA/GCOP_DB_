@@ -9,6 +9,13 @@
     <div class="stat"><strong>{{ present_count }}</strong>Checked in today</div>
     <div class="stat"><strong>{{ new_count }}</strong>New this month</div>
 </section>
+{% if online %}
+<section class="card">
+    <h2>Online now: {{ online|length }}</h2>
+    <p>{{ online|join:", " }}</p>
+    <p class="muted small">People with the app open in the last few minutes. Refresh the page to update.</p>
+</section>
+{% endif %}
 {% if "member_form_view" in can_open %}
 <section class="card">
     <h2>Recent registrations</h2>

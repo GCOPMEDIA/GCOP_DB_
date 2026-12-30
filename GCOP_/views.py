@@ -37,14 +37,29 @@ from .access import pages_for
 from .auth import WAIT_MINUTES, is_locked
 from .history import plain, readable, record_change, seal, snapshot, unseal
 from .models import Joinedgroups, MemberChange, Relations
+from .online import people_online
+from . import member_list as lists
 from .pdf import ChurchPDF
 
 
 from django.contrib.auth import authenticate, login
 from django.shortcuts import redirect, render
 from django.http import HttpResponse
+from django.views.csrf import csrf_failure as default_csrf_failure
+from django.views.decorators.cache import never_cache
 
 
+def csrf_failure(request, reason=""):
+    """An out-of-date login page (Safari keeps old copies) gets a fresh one, not an error."""
+    if request.path != reverse("login_"):
+        return default_csrf_failure(request, reason=reason)
+    query = {"expired": 1}
+    if request.POST.get("next"):
+        query["next"] = request.POST["next"]  # login_ checks it is safe
+    return redirect(f"{reverse('login_')}?{urlencode(query)}")
+
+
+@never_cache  # an old copy's hidden token no longer matches the cookie
 @login_not_required
 def login_(request):
     if request.method == "GET" and request.user.is_authenticated:
@@ -58,7 +73,7 @@ def login_(request):
     ):
         next_url = ""
 
-    context = {"next": next_url}
+    context = {"next": next_url, "expired": request.method == "GET" and "expired" in request.GET}
     if request.method == "POST":
         username = request.POST.get("username", "")
         user = authenticate(
@@ -89,8 +104,15 @@ def dashboard(request):
                 created_at__date__gte=today.replace(day=1)
             ).count(),
             "recent_activities": Member.objects.order_by("-member_id")[:10],
+            "online": people_online() if request.user.is_superuser else None,
         },
     )
+
+
+@login_required(login_url="/", redirect_field_name="next")
+def still_here(request):
+    """Open pages call this every minute; online.py notes who it was."""
+    return HttpResponse(status=204)
 
 
 # --- Member registration -------------------------------------------------
@@ -603,6 +625,36 @@ def print_attendance(request):
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
     resp["Content-Disposition"] = f'attachment; filename="attendance_{today}.pdf"'
     return resp
+
+
+@never_cache
+@login_required(login_url="/", redirect_field_name="next")
+def member_list(request):
+    """Preview of the chosen members and columns, or the same list as a file."""
+    start = {"columns": lists.USUAL_COLUMNS, "sort": "name"}
+    form = lists.MemberListForm(request.GET or start)
+    page = {
+        "form": form,
+        "ticked": [form[n] for n in ("branch", "group", "columns")],
+        "simple": [form[n] for n in ("gender", "marital", "baptised", "age_from", "age_to", "sort")],
+    }
+    if form.is_valid():
+        headings, rows = lists.table(form)
+        filters = form.filters()
+        kind = request.GET.get("download")
+        if rows and kind in ("pdf", "xlsx"):
+            make, content_type = {
+                "pdf": (lists.pdf, "application/pdf"),
+                "xlsx": (lists.excel, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            }[kind]
+            reply = HttpResponse(make(headings, rows, filters), content_type=content_type)
+            reply["Content-Disposition"] = f'attachment; filename="{lists.file_name(filters, kind)}"'
+            return reply
+        page |= {
+            "headings": headings, "total": len(rows), "description": lists.describe(filters),
+            "rows": [[lists.shown(v) for v in row] for row in rows[:100]],
+        }
+    return render(request, "member_list.html", page)
 
 
 def total_members(request):

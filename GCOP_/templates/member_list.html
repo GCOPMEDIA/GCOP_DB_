@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Member list{% endblock %}
+{% block content %}
+<div><h1>Member list</h1><p class="muted">Choose who to include and what to show, then download the list.</p></div>
+<form id="list-form" class="card" method="get">
+    <div class="fields three">
+        {% for field in simple %}{% include "_field.html" %}{% endfor %}
+    </div>
+    {% for field in ticked %}
+    <details class="picker"{% if field.name == "columns" or field.errors %} open{% endif %}>
+        <summary>{{ field.label }} <span class="muted small" data-count="{{ field.name }}"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">{% if field.name == "columns" %}Tick a column to add it, untick to remove it.{% else %}Tick none to include everyone.{% if field.name == "group" %} Ticking several lists people in any of them.{% endif %}{% endif %}</legend>
+            {{ field }}
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="{{ field.name }}">Tick all</button>
+        <button class="btn secondary" type="button" data-none="{{ field.name }}">Clear</button>
+    </details>
+    {% endfor %}
+    <noscript><button class="btn">Update preview</button></noscript>
+</form>
+<section id="preview" class="card" aria-live="polite">
+    {% if form.errors %}
+    <div class="notice error" role="alert">{% for field in form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}</div>
+    {% elif not rows %}
+    <div class="empty"><h2>No members match</h2><p class="muted">Try removing a filter.</p></div>
+    {% else %}
+    <div class="page-head">
+        <div><h2>Preview: {{ total }} member{{ total|pluralize }}</h2><p class="muted">{{ description }}</p></div>
+        <div class="actions">
+            <button class="btn" form="list-form" name="download" value="pdf">Download PDF</button>
+            <button class="btn" form="list-form" name="download" value="xlsx">Download Excel</button>
+        </div>
+    </div>
+    <div class="table-wrap"><table>
+        <thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value|default:"–" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% if total > rows|length %}<p class="muted">Showing the first {{ rows|length }}. The downloads include all {{ total }}.</p>{% endif %}
+    {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        const form = document.getElementById("list-form");
+        const boxes = name => [...form.querySelectorAll(`input[type=checkbox][name="${name}"]`)];
+        let waiting, request;
+        function counts() {
+            form.querySelectorAll("[data-count]").forEach(span => {
+                const number = boxes(span.dataset.count).filter(b => b.checked).length;
+                span.textContent = number ? `(${number} ticked)` : span.dataset.count === "columns" ? "(none)" : "(everyone)";
+            });
+        }
+        async function update() {
+            counts();
+            const address = location.pathname + "?" + new URLSearchParams(new FormData(form));
+            request?.abort();
+            const mine = request = new AbortController();
+            try {
+                const reply = await fetch(address, { signal: mine.signal });
+                const page = new DOMParser().parseFromString(await reply.text(), "text/html");
+                const fresh = page.getElementById("preview");
+                if (!fresh) { location.href = address; return; }  // logged out: show the login page
+                document.getElementById("preview").replaceWith(fresh);
+                history.replaceState(null, "", address);
+            } catch (error) {
+                if (error.name !== "AbortError") document.getElementById("preview").innerHTML =
+                    '<p class="notice error" role="alert">The preview could not be updated. Check the connection and try again.</p>';
+            }
+        }
+        function soon() { clearTimeout(waiting); waiting = setTimeout(update, 250); }
+        form.addEventListener("input", soon);
+        form.addEventListener("click", event => {
+            const { all, none } = event.target.dataset;
+            if (!all && !none) return;
+            boxes(all || none).forEach(b => { b.checked = !!all; });
+            soon();
+        });
+        counts();
+    })();
+</script>
+{% endblock %}

@@ -2,18 +2,24 @@
 
 They use an empty test database on this computer, never your real data.
 """
+import io
 import json
 import re
 import threading
 from unittest import mock
 
 import cloudinary
+from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
+from openpyxl import load_workbook
+from PIL import Image
 
-from . import access
+from . import access, member_list, online
 from .auth import MAX_ATTEMPTS
 from .models import (
     Attendance, Branches, ChurchPositions, Groups, Joinedgroups, LoginAttempt, Member,
@@ -122,6 +128,31 @@ class LoginTests(Data, TestCase):
             "/", {"username": "ama", "password": "right-pass", "next": "https://evil.example"}
         )
         self.assertEqual(reply["Location"], "/dashboard/")
+
+    def test_out_of_date_login_page_is_refreshed(self):
+        """Safari may show an old copy, whose token no longer matches the cookie."""
+        self.user("ama")
+        browser = Client(enforce_csrf_checks=True)
+
+        def token(page):
+            return re.search(r'csrfmiddlewaretoken" value="(\w+)"', page.content.decode())[1]
+
+        def send(value, url="/"):
+            return browser.post(url, {"username": "ama", "password": "right-pass",
+                                      "next": "/user_form", "csrfmiddlewaretoken": value})
+
+        page = browser.get("/")
+        self.assertIn("no-store", page["Cache-Control"])
+        old = token(page)
+        browser.cookies.clear()
+        browser.get("/")  # a newer cookie
+        reply = send(old)
+        self.assertEqual(reply["Location"], "/?expired=1&next=%2Fuser_form")
+        self.assertNotIn("_auth_user_id", browser.session)
+        self.assertEqual(send(old, "/user_form").status_code, 403)  # other pages still refuse
+        page = browser.get(reply["Location"])
+        self.assertContains(page, "login page was out of date")
+        self.assertEqual(send(token(page))["Location"], "/user_form")
 
 
 @FAST
@@ -293,6 +324,62 @@ class PageTests(Data, TestCase):
         super().setUp()
         self.boss = self.user("boss", is_superuser=True)
 
+    def test_superusers_see_who_is_online(self):
+        online._seen.clear()
+        ann = self.user("ann", DETAILS)
+        self.assertEqual(ann.get("/still-here").status_code, 204)
+        self.user("away")  # never opened a page
+        self.assertEqual(Client().get("/still-here").status_code, 302)  # not logged in
+        self.boss.get("/dashboard/")
+        self.assertContains(self.boss.get("/dashboard/"), "Online now: 2")
+        self.assertEqual(online.people_online(), ["ann", "boss"])
+        self.assertNotContains(ann.get("/dashboard/"), "Online now")
+        ann.post(reverse("logout"))
+        self.assertEqual(online.people_online(), ["boss"])
+        with mock.patch.object(online.time, "monotonic", return_value=online.time.monotonic() + 151):
+            self.assertEqual(online.people_online(), [])
+
+    def test_member_list_filters_columns_and_files(self):
+        other = Branches.objects.create(branch_name="Shalom Temple")
+        kofi = Member.objects.create(
+            f_name="Osei Ɔ😀", l_name="=1+1", phone_number="0244", gender="Male", church_branch=other,
+            date_of_birth=timezone.localdate() - relativedelta(years=30), baptism_status=False)
+        Member.objects.create(f_name="Nobranch", l_name="Esi", gender="female")
+        ChurchPositions.objects.create(member=kofi, position_name="NONE")
+        Joinedgroups.objects.create(member=kofi, group_id=5)
+
+        def names(**query):
+            page = self.boss.get("/member-list/", {"columns": "surname", **query})
+            return [row[1] for row in page.context.get("rows", [])]
+
+        everyone = ["Mensah", "Nobranch", "Osei Ɔ😀"]
+        self.assertEqual(names(), everyone)
+        self.assertEqual(names(branch=[self.branch.pk]), ["Mensah"])
+        self.assertEqual(names(branch=[other.pk, "none"]), everyone[1:])
+        self.assertEqual(names(group=[3, 5]), ["Mensah", "Osei Ɔ😀"])  # Mensah is in both, listed once
+        self.assertEqual(names(gender="male"), ["Osei Ɔ😀"])
+        self.assertEqual(names(age_from=30, age_to=30), ["Osei Ɔ😀"])
+        self.assertEqual(names(age_from=31), [])
+        self.assertEqual(names(baptised="no"), ["Osei Ɔ😀"])
+        self.assertContains(self.boss.get("/member-list/"), "<th scope=\"col\">Other names</th>")
+        self.assertContains(self.boss.get("/member-list/?sort=name"), "Tick at least one column")
+        self.assertContains(self.boss.get("/member-list/?columns=surname&branch=999"), "Church branch")
+
+        query = {"columns": list(member_list.COLUMNS), "branch": [other.pk], "group": [5]}
+        reply = self.boss.get("/member-list/", {**query, "download": "xlsx"})
+        today = f"{timezone.localdate():%Y-%m-%d}"
+        self.assertIn(f'"GCOP-members_Shalom-Temple_Ushers_{today}.xlsx"', reply["Content-Disposition"])
+        sheet = load_workbook(io.BytesIO(reply.content)).active
+        row = dict(zip([c.value for c in sheet[5]], sheet[6]))
+        self.assertEqual((row["Surname"].value, row["Phone number"].value), ("Osei Ɔ😀", "0244"))
+        self.assertEqual((row["Other names"].value, row["Other names"].data_type), ("=1+1", "s"))
+        self.assertIsNone(row["Position held"].value or None)
+        self.assertEqual(row["Age"].value, 30)
+        for columns in (["surname"], list(member_list.COLUMNS)):
+            reply = self.boss.get("/member-list/", {"columns": columns, "download": "pdf"})
+            self.assertTrue(reply.content.startswith(b"%PDF"))
+            self.assertIn(f'"GCOP-members_All_{today}.pdf"', reply["Content-Disposition"])
+
     def test_pdfs_accept_ghanaian_letters_and_emoji(self):
         Member.objects.filter(pk=self.member.pk).update(
             f_name="Kɔfi Ŋmɛ", l_name="Ɛsi 😀 " + "Long " * 18, history="Ɔkɔɔ sukuu “yie” 😀"
@@ -309,6 +396,52 @@ class PageTests(Data, TestCase):
             self.member.save()
             self.member.refresh_from_db()
             self.assertTrue(self.member.member_image.url.startswith("https://"))
+
+    def test_only_landscape_or_square_photos_are_uploaded(self):
+        def photo(width, height, turn=1, kind="JPEG"):
+            exif, file = Image.Exif(), io.BytesIO()
+            exif[0x0112] = turn
+            Image.new("RGB", (width, height)).save(file, kind, exif=exif)
+            return file.getvalue()
+
+        cases = [
+            (photo(60, 40), None), (photo(50, 50), None), (photo(60, 40, kind="PNG"), None),
+            (photo(40, 60, turn=6), None),  # shown as landscape
+            (photo(40, 60), "portrait"), (photo(60, 40, turn=6), "portrait"),
+            (b"not a photo", "be read as a photo"),
+        ]
+        url = f"/upload-member-image/{self.member.pk}/"
+        saved = cloudinary.CloudinaryResource("x", version="1", format="jpg", type="upload", resource_type="image")
+        for content, problem in cases:
+            with self.subTest(problem=problem, size=len(content)), mock.patch(
+                "cloudinary.uploader.upload_resource", return_value=saved
+            ) as upload:
+                reply = self.boss.post(url, {"member_image": SimpleUploadedFile("p.jpg", content)})
+                self.assertEqual(upload.called, problem is None)
+                if problem:
+                    self.assertContains(reply, problem)
+                else:
+                    self.assertEqual(reply.status_code, 302)
+
+    def test_admin_has_the_same_photo_check(self):
+        admin = self.user("admin", is_staff=True, is_superuser=True)
+        file = io.BytesIO()
+        Image.new("RGB", (40, 60)).save(file, "JPEG")
+        url = f"/admin/GCOP_/member/{self.member.pk}/change/"
+        self.assertContains(admin.get(url), "tithe_card_num")  # every field is still there
+        with mock.patch("cloudinary.uploader.upload_resource") as upload:
+            reply = admin.post(url, {"member_image": SimpleUploadedFile("p.jpg", file.getvalue())})
+        self.assertContains(reply, "This photo is portrait")
+        self.assertFalse(upload.called)
+
+    def test_card_checks_the_photo_shape(self):
+        url = f"/card_details/{self.member.pk}"
+        self.assertNotContains(self.boss.get(url), "photoWarning")
+        Member.objects.filter(pk=self.member.pk).update(member_image="image/upload/v1/x.jpg")
+        with mock.patch.object(cloudinary.config(), "cloud_name", "demo"):
+            page = self.boss.get(url)
+        self.assertContains(page, "naturalWidth < photo.naturalHeight")
+        self.assertContains(page, f"/upload-member-image/{self.member.pk}/")
 
     def test_scanner_and_card_need_no_other_website(self):
         for url in ("/save_qr/", f"/card_details/{self.member.pk}"):

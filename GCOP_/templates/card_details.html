@@ -556,7 +556,9 @@
 </style>
 <body class="container">
 <nav style="padding:12px 0; font:16px/1.5 system-ui,sans-serif;"><a style="color:#663399" href="{% url 'print_preview' member.member_id %}">Back to {{ member.f_name }} {{ member.l_name }}</a> &nbsp; <a style="color:#663399" href="{% url 'dashboard' %}">Dashboard</a>
-{% if not member.member_image or not church_branch %}<p style="color:#a61b2b; margin:8px 0 0;">This card is incomplete: {% if not member.member_image %}no photo{% endif %}{% if not member.member_image and not church_branch %} and {% endif %}{% if not church_branch %}no church branch{% endif %}.</p>{% endif %}</nav>
+{% if not member.member_image or not church_branch %}<p style="color:#a61b2b; margin:8px 0 0;">This card is incomplete: {% if not member.member_image %}no photo{% endif %}{% if not member.member_image and not church_branch %} and {% endif %}{% if not church_branch %}no church branch{% endif %}.</p>{% endif %}
+{% if member.member_image %}<p id="photoWarning" role="alert" style="color:#a61b2b; margin:8px 0 0;" hidden><span></span>
+{% if "upload_member_image" in can_open %}<a style="color:#663399" href="{% url 'upload_member_image' member.member_id %}">Upload a new photo</a>{% else %}Please ask someone who can change photos to upload a new one.{% endif %}</p>{% endif %}</nav>
 
   <div class="Group_ES" id="capture">
     <div class="Layer_0" style=""></div>
@@ -614,6 +616,23 @@
     </div>
   <button type="button"    class="btn"  id="downloadBtn1">Download back card as Image</button>
 </body>
+{% if member.member_image %}<script>
+  // The card needs a landscape or square photo; older photos were not checked at upload
+  (function () {
+      const photo = new Image();
+      function warn(text) {
+          const box = document.getElementById("photoWarning");
+          box.querySelector("span").textContent = text;
+          box.hidden = false;
+      }
+      photo.onload = function () {
+          if (photo.naturalWidth < photo.naturalHeight)
+              warn("This photo is portrait (taller than it is wide), so it doesn't fit the ID card. Use a landscape or square photo.");
+      };
+      photo.onerror = function () { warn("The photo could not be loaded, so it could not be checked. Refresh the page to try again."); };
+      photo.src = "{{ member.member_image.url|escapejs }}";
+  })();
+</script>{% endif %}
 <script>
   document.getElementById("downloadBtn").addEventListener("click", function () {
       const div = document.getElementById("capture");
