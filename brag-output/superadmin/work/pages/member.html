@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Member details · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="narrow">
+    
+    
+<div class="page-head">
+    <div><p class="muted">Member 1</p><h1>Sample Ama</h1></div>
+    <a class="btn secondary" href="/members/1/edit/">Edit</a>
+</div>
+<section class="card">
+    <p class="muted">No photo yet. <a href="/upload-member-image/1/">Add photo</a></p>
+    <dl class="details">
+        <dt>Phone number</dt><dd>020 000 0001</dd>
+        <dt>Church branch</dt><dd>Mercy Temple</dd>
+        <dt>Date joined</dt><dd>Jan. 1, 2020</dd>
+        <dt>Date of birth</dt><dd>Jan. 1, 1990</dd>
+        <dt>Marital status</dt><dd>Single</dd>
+        <dt>Ghana Post address</dt><dd>GA-000-0000</dd>
+        <dt>Hometown</dt><dd>Sample Town</dd>
+        <dt>Brief history</dt><dd>Sample text</dd>
+    </dl>
+    <div class="actions">
+        <a class="btn" href="/download-pdf/1/">Download form (PDF)</a>
+        <a class="btn secondary" href="/card_details/1">ID card</a>
+    </div>
+</section>
+<section class="card">
+    <h2>History</h2>
+    
+    <div>
+        <p><strong>Edited details</strong> by sample.admin <span class="muted small">30 Dec 2026, 9:05 AM</span></p>
+        <ul><li>Phone number: 020 000 0099 → 020 000 0001</li></ul>
+    </div>
+    
+</section>
+
+</main>
+
+
+
+</body>
+</html>

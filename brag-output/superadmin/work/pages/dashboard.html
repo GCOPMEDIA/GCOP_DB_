@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/" aria-current="page">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="">
+    
+    
+<div class="page-head">
+    <div><h1>Dashboard</h1><p class="muted">Hello, Sample Admin</p></div>
+</div>
+<section class="stats" aria-label="Summary">
+    <div class="stat"><strong>12</strong>Members</div>
+    <div class="stat"><strong>5</strong>Checked in today</div>
+    <div class="stat"><strong>0</strong>New this month</div>
+</section>
+
+<section class="card">
+    <h2>Online now: 3</h2>
+    <p>Ama Helper, Kofi Scanner, Sample Admin</p>
+    <p class="muted small">People with the app open in the last few minutes. Refresh the page to update.</p>
+</section>
+
+
+<section class="card">
+    <h2>Recent registrations</h2>
+    
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Member</th><th scope="col">Registered</th><th scope="col">By</th></tr></thead>
+        <tbody>
+        
+            <tr><td>Demo Yaa</td><td>24 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Example Adjoa</td><td>23 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Sample Kwesi</td><td>22 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Demo Efua</td><td>21 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Example Kojo</td><td>20 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Sample Akua</td><td>19 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Demo Kwame</td><td>18 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Example Abena</td><td>17 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Sample Yaw</td><td>16 Jun 2026</td><td>Sample Admin</td></tr>
+        
+            <tr><td>Demo Esi</td><td>15 Jun 2026</td><td>Sample Admin</td></tr>
+        
+        </tbody>
+    </table></div>
+    
+</section>
+
+
+</main>
+
+
+
+</body>
+</html>

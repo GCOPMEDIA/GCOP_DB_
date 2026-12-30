@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Find member · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/" aria-current="page">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="">
+    
+    
+<div><h1>Find member</h1><p class="muted">Fill in any one box. Names must be spelled in full.</p></div>
+
+
+<form class="card" method="get">
+    <div class="fields">
+<div class="field">
+    <label for="id_f_name">Surname <span class="optional">(optional)</span></label>
+    <input type="text" name="f_name" value="Sample" maxlength="100" id="id_f_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_l_name">Other names <span class="optional">(optional)</span></label>
+    <input type="text" name="l_name" maxlength="100" id="id_l_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_phone_num">Phone number <span class="optional">(optional)</span></label>
+    <input type="text" name="phone_num" maxlength="15" id="id_phone_num">
+    
+    
+</div>
+
+</div>
+    <div class="actions"><button class="btn">Search</button></div>
+</form>
+
+<section class="card" aria-live="polite">
+    <h2>4 members found</h2>
+    
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+            <tr><td>7</td><td>Sample Akua</td>
+            <td><div class="actions"><a class="btn secondary" href="/print_preview/7" aria-label="View Sample Akua">View</a><a class="btn secondary" href="/members/7/edit/" aria-label="Edit Sample Akua">Edit</a></div></td></tr>
+        
+            <tr><td>1</td><td>Sample Ama</td>
+            <td><div class="actions"><a class="btn secondary" href="/print_preview/1" aria-label="View Sample Ama">View</a><a class="btn secondary" href="/members/1/edit/" aria-label="Edit Sample Ama">Edit</a></div></td></tr>
+        
+            <tr><td>10</td><td>Sample Kwesi</td>
+            <td><div class="actions"><a class="btn secondary" href="/print_preview/10" aria-label="View Sample Kwesi">View</a><a class="btn secondary" href="/members/10/edit/" aria-label="Edit Sample Kwesi">Edit</a></div></td></tr>
+        
+            <tr><td>4</td><td>Sample Yaw</td>
+            <td><div class="actions"><a class="btn secondary" href="/print_preview/4" aria-label="View Sample Yaw">View</a><a class="btn secondary" href="/members/4/edit/" aria-label="Edit Sample Yaw">Edit</a></div></td></tr>
+        </tbody>
+    </table></div>
+    
+</section>
+
+
+</main>
+
+
+
+</body>
+</html>

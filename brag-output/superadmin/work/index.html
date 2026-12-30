@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;background:#f5f3f9;color:#211a2b;font-family:"Segoe UI",system-ui,sans-serif}
+.scene{position:absolute;inset:0;display:none}
+.cap{position:absolute;left:90px;top:0;height:1080px;width:480px;display:flex;flex-direction:column;justify-content:center;gap:26px}
+.cap .n{font-size:24px;font-weight:650;color:#663399}
+.cap h2{font-size:62px;line-height:1.08;letter-spacing:-.025em;font-weight:700}
+.cap p{font-size:33px;line-height:1.35;color:#4a4157}
+.win{position:absolute;left:620px;top:105px;width:1248px;height:870px;border-radius:20px;background:#fff;box-shadow:0 30px 80px rgba(60,30,90,.22),0 0 0 1px #ddd6e6;overflow:hidden}
+.bar{height:46px;background:#efe8f8;display:flex;align-items:center;gap:10px;padding:0 20px;font-size:18px;color:#5d5469}.bar i{width:13px;height:13px;border-radius:50%;background:#cbb8e2}.bar b{margin:auto;font-weight:550;transform:translateX(-30px)}
+.view{position:absolute;left:0;top:46px;width:1248px;height:824px;overflow:hidden}
+iframe{border:0;width:960px;height:634px;transform:scale(1.3);transform-origin:0 0;position:absolute;left:0;top:0;display:none}
+.ring{position:absolute;border:5px solid #663399;border-radius:18px;box-shadow:0 0 0 8px rgba(102,51,153,.16);opacity:0}
+#cursor{position:absolute;width:44px;z-index:9;display:none;}#rip{position:absolute;width:90px;height:90px;margin:-45px;border-radius:50%;border:5px solid #663399;opacity:0;z-index:8}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:1080px}
+.big{font-size:124px;font-weight:720;letter-spacing:-.035em;line-height:1.05}.sub{font-size:44px;color:#5d5469;margin-top:30px}
+.list{position:absolute;left:160px;right:160px;top:0;height:1080px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+.list .n{font-size:26px;font-weight:650;color:#663399;margin-bottom:-14px}.list h2{font-size:76px;letter-spacing:-.03em;margin-bottom:22px}
+.row{background:#fff;border:1px solid #ddd6e6;border-radius:20px;padding:26px 40px;display:flex;align-items:center;gap:40px;box-shadow:0 8px 24px rgba(60,30,90,.07)}
+.row b{font-size:32px;width:740px;color:#663399}.row span{font-size:38px}
+.tick{width:52px;height:52px;border-radius:14px;border:4px solid #663399;flex:none;display:grid;place-items:center}.tick svg{width:36px;stroke-dasharray:30}
+#line{position:absolute;left:0;bottom:0;height:8px;background:#663399}
+</style><body>
+<div class="scene mid"><img src="/staticfiles/images/logo.png" width="150" class="a"><div class="big a" style="margin-top:44px">Welcome, superadmin.</div><div class="sub a">You can open every page. Here is what to do.</div></div>
+<div class="scene ui" data-n="1"></div><div class="scene ui" data-n="2"></div><div class="scene ui" data-n="3"></div><div class="scene ui" data-n="4"></div><div class="scene ui" data-n="5"></div><div class="scene ui" data-n="6"></div>
+<div class="scene"><div class="list" id="groups"><div class="n a">7 of 8</div><h2 class="a">Choose the right group</h2></div></div>
+<div class="scene"><div class="list" id="duties"><div class="n a">8 of 8</div><h2 class="a">What we expect from you</h2></div></div>
+<div class="scene mid"><img src="/staticfiles/images/logo.png" width="150" class="a"><div class="big a" style="margin-top:44px">You can see everything.</div><div class="big a" style="color:#663399">Look after it.</div></div>
+<div id="stage"><div class="win"><div class="bar"><i></i><i></i><i></i><b>GCOP Members</b></div><div class="view"></div></div></div>
+<div class="ring"></div><div id="rip"></div><svg id="cursor" viewBox="0 0 24 24"><path d="M5 2l14 11-6.3.8L9.5 20z" fill="#211a2b" stroke="#fff" stroke-width="1.6"/></svg>
+<script>
+const BAR=2.4,BARS=[2,3,3,3,3,3,3,4,5,2],START=BARS.map((_,i)=>BARS.slice(0,i).reduce((a,b)=>a+b,0)*BAR),TOTAL=BARS.reduce((a,b)=>a+b)*BAR;
+const $=(s,r=document)=>r.querySelector(s),scenes=[...document.querySelectorAll(".scene")],view=$(".view"),ring=$(".ring"),cur=$("#cursor"),rip=$("#rip"),win=$(".win");
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-clamp(x),3),io=x=>{x=clamp(x);return x*x*(3-2*x)},p=(t,a,b)=>clamp((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
+const CAPS=[["Start at the Dashboard","See totals, new registrations and who is online now."],["Register new members","Fill in each step, then press Save member.","Add a wide or square photo after."],["Find and correct details","Every change is kept in the History, with your name."],["Record attendance","Scan the QR code on the member's card."],["See who stopped coming","Press one button to get their phone numbers.","Download the list and call them."],["Give people access","In Admin, open the person and choose their group."]];
+document.querySelectorAll(".ui").forEach((s,i)=>{s.innerHTML=`<div class="cap"><div class="n a">${i+1} of 8</div><h2 class="a">${CAPS[i][0]}</h2>${CAPS[i].slice(1).map(x=>`<p class="a">${x}</p>`).join("")}</div>`});
+$("#groups").innerHTML+=[["2 REGISTRANTS(ADD MEMBERS ONLY)","Register new members"],["2 ADDING IMAGES GROUP","Add members' photos"],["3 DETIALS EDIT","Find, edit and list members"],["QR ADMINS (one for each branch)","Scan cards, see attendance"]].map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join("");
+$("#duties").innerHTML+=["Give people only the access they need","Keep members' details private","Follow up with people who stopped coming","Check that the last backup is recent","Log out when you finish"].map(r=>`<div class="row" style="padding:22px 36px"><div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#663399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 7"/></svg></div><span>${r}</span></div>`).join("");
+const F={};
+async function load(){
+  await Promise.all(["dashboard","register","find","member","scan","attendance","attlist","stopped","adminuser"].map(n=>new Promise(ok=>{const f=document.createElement("iframe");f.onload=ok;f.src=`/pages/${n}.html`;view.append(f);F[n]=f;})));
+  for(const f of Object.values(F)){const d=f.contentDocument,s=d.createElement("style");s.textContent="html{overflow:hidden}body::before{display:none!important}.site-header{backdrop-filter:none!important;background:#fdfcfe!important}*{caret-color:transparent!important;transition:none!important}.menu{overflow:hidden}#nav-sidebar,.toggle-nav-sidebar{display:none!important}#id_groups{height:150px!important;width:560px!important;font-size:17px}#id_groups option{padding:4px 8px}#id_groups option:checked{background:linear-gradient(#663399,#663399)!important;color:#fff!important}#id_groups option:checked::before{color:#fff}";d.head.append(s);}
+  for(const n of ["year","start","end"])F.attlist.contentDocument.querySelector(`[name=${n}]`).closest(".field").style.display="none";
+  const R=F.register.contentDocument,set=(n,v)=>{const e=R.querySelector(`[name=${n}]`);e.value=v;if(e.tagName==="TEXTAREA")e.textContent=v};set("gender","female");set("hometown","Sample Town");set("address","GA-000-0000");set("history","Joined the church in 2020.");set("occupation","Teacher");
+  const r=F.scan.contentDocument.getElementById("reader");r.innerHTML=`<div style="height:250px;background:#2a2333;border-radius:12px;position:relative;overflow:hidden"><div id="card" style="position:absolute;left:50%;top:50%;width:330px;height:210px;margin:-105px -165px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:space-around;padding:14px"><img src="/staticfiles/images/logo.png" width="100"><img src="/pages/qr.png" width="150"></div><div id="beam" style="position:absolute;left:calc(50% - 5px);width:175px;height:4px;background:#8fdeb0;box-shadow:0 0 14px #8fdeb0"></div></div>`;
+  await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
+}
+const el=(n,s)=>typeof s==="string"?$(s,F[n].contentDocument):s;
+function rect(n,s){const r=el(n,s).getBoundingClientRect();return{x:620+r.x*1.3,y:151+r.y*1.3,w:r.width*1.3,h:r.height*1.3}}
+function show(n,y=0){for(const k in F)F[k].style.display=k===n?"block":"none";const w=F[n].contentWindow,m=$(".menu [aria-current]",F[n].contentDocument);if(m)m.parentNode.scrollLeft=m.offsetLeft-400;w.scrollTo(0,y)}
+function setRing(n,s,k,pad=8){const r=rect(n,s),top=Math.max(160,r.y-pad),bot=Math.min(966,r.y+r.h+pad);ring.style.cssText=`left:${r.x-pad}px;top:${top}px;width:${r.w+2*pad}px;height:${bot-top}px;opacity:${k}`}
+function point(n,s,k,from=[1500,1040]){const r=rect(n,s);cur.style.display="block";cur.style.left=mix(from[0],r.x+r.w*.55,io(k))-8+"px";cur.style.top=mix(from[1],r.y+r.h*.55,io(k))-4+"px";return[r.x+r.w*.55,r.y+r.h*.55]}
+function click(at,t,when){const k=p(t,when,when+.45);if(k>0&&k<1){rip.style.cssText=`left:${at[0]}px;top:${at[1]}px;opacity:${1-k};transform:scale(${.3+k})`}}
+const type=(n,id,text,k)=>{el(n,id).value=text.slice(0,Math.round(text.length*clamp(k)))};
+const byText=(n,s,x)=>[...F[n].contentDocument.querySelectorAll(s)].find(e=>e.textContent.includes(x));
+const top_=(n,s)=>{const e=el(n,s);return e.getBoundingClientRect().top+F[n].contentWindow.scrollY};
+const UI=[
+ t=>{show("dashboard");setRing("dashboard",byText("dashboard","section.card","Online now"),ease(p(t,2.4,2.8)))},
+ t=>{const n="register";type(n,"#id_first_name","Sample",p(t,.9,1.5));type(n,"#id_other_name","Ama",p(t,1.6,2.0));el(n,"#id_date_of_birth").value=t>2.4?"1990-01-01":"";type(n,"#id_phone","020 000 0001",p(t,2.6,3.4));
+  show(n);const max=F[n].contentDocument.documentElement.scrollHeight-634;show(n,max*io(p(t,3.6,4.7)));if(t>4.3)click(point(n,"#next",p(t,4.4,5.2)),t,5.4)},
+ t=>{if(t<2.75){show("find");const y=Math.max(0,top_("find","section.card")-150);show("find",y*io(p(t,.8,1.5)));click(point("find",'a[aria-label="View Sample Ama"]',p(t,1.2,2.2)),t,2.4)}
+  else{show("member");const h=byText("member","section.card","History"),y=F.member.contentDocument.documentElement.scrollHeight-634;show("member",y*io(p(t,3.3,4.4)));setRing("member",h,ease(p(t,4.5,4.9)))}},
+ t=>{if(t<4.2){show("scan");const d=F.scan.contentDocument,k=ease(p(t,.6,1.5));d.getElementById("card").style.transform=`translate(${(1-k)*420}px,${(1-k)*60}px) rotate(${(1-k)*8}deg)`;const b=d.getElementById("beam");b.style.opacity=t>1.4&&t<2.4?1:0;b.style.top=50+75*(1-Math.cos((t-1.4)*Math.PI*2))+"px";
+   const r=d.getElementById("result"),ok=t>=2.4;r.textContent=ok?"Sample Ama: Attendance recorded successfully":"Ready to scan";r.className="notice"+(ok?" success":"");if(ok)setRing("scan","#result",ease(p(t,2.4,2.8)))}else show("attendance")},
+ t=>{if(t<2.15){show("attlist");click(point("attlist",byText("attlist","nav a.btn","Stopped coming"),p(t,.6,1.6)),t,1.8)}
+  else{const n="stopped";show(n);const y=top_(n,"#preview")-90;show(n,mix(y-260,y,ease(p(t,2.15,3))));setRing(n,"#preview table",ease(p(t,3,3.4))*(1-p(t,4.4,4.7)),4);if(t>4.3)click(point(n,'#preview button[value="pdf"]',p(t,4.3,5.1)),t,5.4)}},
+ t=>{const n="adminuser",s=el(n,"#id_groups");show(n);const y=top_(n,"#id_groups")-230,o=byText(n,"#id_groups option","REGISTRANTS");o.selected=t>=3.6;show(n,y*io(p(t,1.2,2.4)));if(t>2.4){const r=rect(n,s);cur.style.display="block";const i=[...s.options].indexOf(o),k=io(p(t,2.5,3.4)),x=r.x+260,yy=r.y+18+i*36;cur.style.left=mix(1500,x,k)+"px";cur.style.top=mix(1040,yy,k)+"px";click([x+8,yy+4],t,3.6)}setRing(n,s,ease(p(t,2.4,2.8)))},
+];
+window.seek=function(t){
+  t=Math.min(t,TOTAL-1e-4);let i=START.findLastIndex(s=>t>=s-1e-6);const u=t-START[i],len=BARS[i]*BAR,ui=i>=1&&i<=6;
+  scenes.forEach((s,k)=>s.style.display=k===i?(s.classList.contains("mid")?"flex":"block"):"none");
+  cur.style.display="none";ring.style.opacity=rip.style.opacity=0;
+  const out=i===BARS.length-1?1-io(p(u,len-.5,len-.05)):1-io(p(u,len-.3,len-.02));
+  [...scenes[i].querySelectorAll(".a")].forEach((e,k)=>{const q=ease(p(u,.12+k*.14,.62+k*.14));e.style.opacity=q*out;e.style.transform=`translateY(${(1-q)*34}px)`});
+  win.style.display=ui?"block":"none";
+  if(ui){const q=ease(p(u,.1,.6));win.style.opacity=q*out;UI[i-1](u);win.style.transform=`translateY(${(1-q)*50}px)`;ring.style.opacity*=out;if(out<1||q<1)cur.style.opacity=out*q;else cur.style.opacity=1}
+  if(i===7||i===8)[...scenes[i].querySelectorAll(".row")].forEach((e,k)=>{const at=.6+k*(i===7?1.2:1.2),q=ease(p(u,at,at+.45));e.style.opacity=q*out;e.style.transform=`translateX(${(1-q)*60}px)`;const s=$(".tick svg",e);if(s)s.style.strokeDashoffset=30*(1-io(p(u,at+.6,at+.9)))});
+  
+  const f=ui?Object.values(F).find(f=>f.style.display==="block"):null,d=f&&f.contentDocument;
+  return [i,...[...document.querySelectorAll("[style]")].filter(e=>e.offsetParent||e.closest(".tick")||e===cur||e===rip||e===ring||e===win).map(e=>e.getAttribute("style")),f&&f.src,f&&f.contentWindow.scrollY,d&&[...d.querySelectorAll("input,select,textarea")].map(e=>e.value+(e.selectedOptions?[...e.selectedOptions].map(o=>o.value):"")).join(),d&&[...d.querySelectorAll("#card,#beam,#result")].map(e=>e.getAttribute("style")+e.textContent+e.className).join()].join("|");
+};
+window.ready=load().then(()=>{seek(0);return true});
+</script></body></html>

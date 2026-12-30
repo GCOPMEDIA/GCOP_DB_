@@ -1,0 +1,45 @@
+# Makes the superadmin orientation video on GitHub's computers.
+# Runs only when the video's own files change. The result is put under Releases.
+name: Superadmin video
+on:
+  push:
+    branches: [main]
+    paths: ["brag-output/superadmin/work/**", ".github/workflows/superadmin-video.yml"]
+permissions:
+  contents: read
+jobs:
+  draw:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      matrix: {part: [0, 1, 2, 3, 4, 5, 6, 7]}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install imageio-ffmpeg==0.8.2 websocket-client==1.9.2
+      - name: Draw this part
+        shell: bash
+        env: {PART_OF: "${{ matrix.part }}/8"}
+        run: |
+          for try in 1 2 3 4 5; do python -u brag-output/superadmin/work/render.py draw && exit 0; sleep 5; done; exit 1
+      - uses: actions/upload-artifact@v4
+        with: {name: "part-${{ matrix.part }}", path: brag-output/superadmin/work/frames, compression-level: 0, retention-days: 1}
+  finish:
+    needs: draw
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", merge-multiple: true, path: brag-output/superadmin/work/frames}
+      - run: python -m pip install imageio-ffmpeg==0.8.2 numpy
+      - name: Join pictures and music
+        shell: bash
+        run: |
+          cd brag-output/superadmin && python work/music.py && python work/finish.py | tee checks.txt
+      - name: Put the video under Releases
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view superadmin-video >/dev/null 2>&1 || gh release create superadmin-video --prerelease --title "Superadmin orientation video" --notes "Made with sample people, not real members."
+          cd brag-output/superadmin && gh release upload superadmin-video brag.mp4 brag-4k.mp4 brag.jpg checks.txt --clobber

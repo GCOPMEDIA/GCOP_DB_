@@ -1,0 +1,9 @@
+*
+!.gitignore
+!index.html
+!render.py
+!finish.py
+!music.py
+!capture_pages.py
+!pages/
+!pages/*
