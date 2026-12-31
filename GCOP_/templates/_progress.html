@@ -1,0 +1,4 @@
+<ol class="progress" aria-label="Registration progress">
+    {% for name in stages %}<li{% if forloop.counter == stage %} aria-current="step"{% elif forloop.counter < stage %} class="done"{% endif %}>{{ name }}</li>
+    {% endfor %}
+</ol>

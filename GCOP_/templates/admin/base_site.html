@@ -1,0 +1,57 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{# Django's admin area in the app's colours, light and dark. #}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · GCOP Admin{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<style>
+    :root, html[data-theme=light] {
+        --primary: #663399; --secondary: #4f2579; --accent: #ffffff; --primary-fg: #ffffff;
+        --header-color: #ffffff; --header-bg: #4f2579; --header-link-color: #ffffff; --header-branding-color: #ffffff;
+        --breadcrumbs-bg: #663399; --breadcrumbs-fg: #efe8f8; --breadcrumbs-link-fg: #ffffff;
+        --link-fg: #663399; --link-hover-color: #4f2579; --link-selected-fg: #4f2579;
+        --body-fg: #211a2b; --body-quiet-color: #5d5469; --body-loud-color: #000000; --darkened-bg: #f5f3f9;
+        --selected-bg: #efe8f8; --selected-row: #efe8f8; --hairline-color: #ddd6e6; --border-color: #857b93;
+        --button-fg: #ffffff; --button-bg: #663399; --button-hover-bg: #4f2579;
+        --default-button-bg: #4f2579; --default-button-hover-bg: #3c1a5e;
+        --object-tools-bg: #5d5469; --object-tools-hover-bg: #4f2579;
+        --font-family-primary: system-ui, "Segoe UI", sans-serif;
+    }
+    html[data-theme=dark] { 
+        --primary: #8553be; --secondary: #35274b; --accent: #ffffff; --primary-fg: #ffffff;
+        --header-color: #f1ecf7; --header-bg: #35274b; --header-link-color: #ffffff; --header-branding-color: #ffffff;
+        --breadcrumbs-bg: #231c2e; --breadcrumbs-fg: #bdb2cb; --breadcrumbs-link-fg: #f1ecf7;
+        --link-fg: #cdaef3; --link-hover-color: #e4d3fa; --link-selected-fg: #cdaef3;
+        --body-bg: #17121f; --body-fg: #f1ecf7; --body-quiet-color: #bdb2cb; --body-loud-color: #ffffff; --darkened-bg: #231c2e;
+        --selected-bg: #35274b; --selected-row: #35274b; --hairline-color: #40354f; --border-color: #8f82a1;
+        --button-fg: #ffffff; --button-bg: #8553be; --button-hover-bg: #7343ab;
+        --default-button-bg: #7343ab; --default-button-hover-bg: #5f3391;
+        --object-tools-bg: #5b4d70; --object-tools-hover-bg: #7343ab;
+     }
+    @media (prefers-color-scheme: dark) { html[data-theme=auto], html:not([data-theme]) { 
+        --primary: #8553be; --secondary: #35274b; --accent: #ffffff; --primary-fg: #ffffff;
+        --header-color: #f1ecf7; --header-bg: #35274b; --header-link-color: #ffffff; --header-branding-color: #ffffff;
+        --breadcrumbs-bg: #231c2e; --breadcrumbs-fg: #bdb2cb; --breadcrumbs-link-fg: #f1ecf7;
+        --link-fg: #cdaef3; --link-hover-color: #e4d3fa; --link-selected-fg: #cdaef3;
+        --body-bg: #17121f; --body-fg: #f1ecf7; --body-quiet-color: #bdb2cb; --body-loud-color: #ffffff; --darkened-bg: #231c2e;
+        --selected-bg: #35274b; --selected-row: #35274b; --hairline-color: #40354f; --border-color: #8f82a1;
+        --button-fg: #ffffff; --button-bg: #8553be; --button-hover-bg: #7343ab;
+        --default-button-bg: #7343ab; --default-button-hover-bg: #5f3391;
+        --object-tools-bg: #5b4d70; --object-tools-hover-bg: #7343ab;
+     } }
+    .button, input[type=submit], input[type=button], .submit-row input, a.button { min-height: 2.25rem; border-radius: 0.5rem; }
+    #user-tools { font-size: 0.8125rem; letter-spacing: normal; text-transform: none; }
+    #user-tools a, #user-tools button, #header .theme-toggle { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.25rem; font-size: 0.8125rem; letter-spacing: normal; text-transform: none; }
+    .object-tools a { padding: 0.4rem 0.9rem; letter-spacing: normal; text-transform: none; }
+    #changelist-search input[type=submit] { min-height: 1.75rem; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("{% static 'images/logo.png' %}") center / contain no-repeat; opacity: 0.15; pointer-events: none; }
+    @media (prefers-contrast: more), (forced-colors: active), print { body::before { display: none; } }
+    #content .module { background: transparent; }
+    .page-ticks .flex-container > div > div { margin: 0; }
+    .page-ticks .flex-container > div label { display: flex !important; justify-content: flex-start; align-items: center; gap: 0.6rem; width: auto !important; max-width: 100%; min-height: 2.75rem; padding: 0 !important; text-align: left; font-size: 0.9375rem; font-weight: normal; cursor: pointer; }
+    .page-ticks input[type=checkbox] { flex: none !important; width: 1.25rem !important; height: 1.25rem; min-height: 0; margin: 0 !important; }
+    :focus-visible { outline: 3px solid var(--link-fg); outline-offset: 2px; }
+    #header :focus-visible, .breadcrumbs :focus-visible { outline-color: #ffffff; }
+</style>{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">GCOP Admin</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}{% endblock %}
+{% block nav-global %}{% endblock %}

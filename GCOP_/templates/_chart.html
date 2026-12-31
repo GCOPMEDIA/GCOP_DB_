@@ -1,0 +1,20 @@
+{# One dashboard chart. charts.py works out the positions. Pointing at a part shows its full name and number. #}
+{% if chart.kind == "pie" %}
+<div class="pie">
+    <svg viewBox="0 0 200 200" role="img" aria-label="{{ chart.title }}, pie chart">{% for bar in chart.bars %}<path class="slice" style="fill: var(--c{{ bar.color }})" d="{{ bar.path }}"><title>{{ bar.full }}: {{ bar.number }} ({{ bar.percent }})</title></path>{% endfor %}</svg>
+    <ul>{% for bar in chart.bars %}<li><i style="background: var(--c{{ bar.color }})"></i>{{ bar.label }}<strong>{{ bar.number }} ({{ bar.percent }})</strong></li>{% endfor %}</ul>
+</div>
+{% elif chart.kind == "bar" %}
+<svg viewBox="0 0 280 {{ chart.height }}" role="group" aria-label="{{ chart.title }}, bar chart">
+    {% for bar in chart.bars %}<g><title>{{ bar.full }}: {{ bar.number }}</title><rect class="hit" x="0" y="{{ bar.row }}" width="280" height="28"/><text x="0" y="{{ bar.middle }}">{{ bar.short }}</text><path class="fill" d="{{ bar.path }}"/><text class="value" x="{{ bar.end }}" y="{{ bar.middle }}">{{ bar.number }}</text></g>
+    {% endfor %}
+    <path class="axis" d="M110 0V{{ chart.height }}"/>
+</svg>
+{% else %}
+<svg viewBox="0 0 280 214" role="group" aria-label="{{ chart.title }}, {{ chart.kind }} chart">
+    <path class="axis" d="M0 180.5H280"/>
+    {% if chart.kind == "line" %}<polygon class="area" points="{{ chart.area }}"/><polyline class="line" points="{{ chart.line }}"/>{% endif %}
+    {% for bar in chart.bars %}<g><title>{{ bar.full }}: {{ bar.number }}</title><rect class="hit" x="{{ bar.left }}" y="0" width="{{ chart.slot }}" height="180"/>{% if chart.kind == "line" %}<circle class="dot" cx="{{ bar.x }}" cy="{{ bar.y }}" r="5"/>{% elif bar.path %}<path class="fill" d="{{ bar.path }}"/>{% endif %}<text class="value mid" x="{{ bar.x }}" y="{{ bar.above }}">{{ bar.number }}</text>{% for word, y in bar.tick %}<text class="mid" x="{{ bar.x }}" y="{{ y }}">{{ word }}</text>{% endfor %}</g>
+    {% endfor %}
+</svg>
+{% endif %}

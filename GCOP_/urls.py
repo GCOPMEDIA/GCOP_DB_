@@ -7,18 +7,14 @@ from django.urls import path
 
 urlpatterns = [
     path("", login_, name="login_"),
+    path("still-here", still_here, name="still_here"),
     path("user_form", user_form_view, name="user_form"),
-    path("further_questions/", further_questions_view, name="further_questions"),
-    path("child_details/<int:child_index>/", child_details_view, name="child_details"),
-    path("father_details/", father_details, name="father_details"),
-    path("mother_details/", mother_details, name="mother_details"),
+    path("registration-checklist/", registration_checklist, name="registration_checklist"),
     path(
-        "survivor_details/<int:survivor_index>/",
-        survivor_details_view,
-        name="survivor_details",
+        "registration-complete/<int:member_id>/",
+        registration_complete,
+        name="registration_complete",
     ),
-    path("form_success/", form_success_view, name="form_success"),
-    path("spouse_details", spouse_details, name="spouse_details"),
     path(
         "members-without-images/", members_without_images, name="members_without_images"
     ),
@@ -36,6 +32,10 @@ urlpatterns = [
     ),
     path("download-pdf/<int:member_id>/", download_pdf, name="download_pdf"),
     path("to-print/", to_print, name="to_print"),
+    path("member-list/", member_list, name="member_list"),
+    path("deceased-members/", deceased_members, name="deceased_members"),
+    path("attendance-list/", attendance_list, name="attendance_list"),
+    path("attendance-list/<int:member_id>/", member_attendance, name="member_attendance"),
     path("save_qr/", qr_code, name="qr_code"),
     path("card_details/<member_id>", card_details, name="card_details"),
     path("check-id", check_id, name="check_id"),

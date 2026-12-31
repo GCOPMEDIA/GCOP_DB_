@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register member · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form" aria-current="page">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="narrow">
+    
+    
+<div class="page-head">
+    <div><p class="muted">Register member</p><h1 id="step-title" tabindex="-1">Personal details</h1></div>
+    <a class="btn secondary" href="/registration-checklist/">Download list of what's needed</a>
+</div>
+<ol class="progress" aria-label="Registration progress">
+    <li aria-current="step">Personal details</li>
+    <li>Church and family</li>
+    <li>Relatives</li>
+    <li>Review</li>
+    
+</ol>
+
+
+<p id="restored" class="notice" hidden>These are your unsaved answers from earlier in this tab. For a different person, press Clear form.</p>
+<p id="problem" class="notice error" role="alert" hidden></p>
+<form id="registration" class="stack" method="post" action="/user_form" data-user="1" autocomplete="off" novalidate>
+    <input type="hidden" name="x">
+    <section class="card" data-stage="1"><div class="fields">
+<div class="field">
+    <label for="id_first_name">Surname</label>
+    <input type="text" name="first_name" maxlength="100" required id="id_first_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_other_name">Other names</label>
+    <input type="text" name="other_name" maxlength="100" required id="id_other_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_date_of_birth">Date of birth</label>
+    <input type="date" name="date_of_birth" required id="id_date_of_birth">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_phone">Phone number <span class="optional">(optional)</span></label>
+    <input type="text" name="phone" maxlength="15" id="id_phone">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_emergency">Emergency contact number <span class="optional">(optional)</span></label>
+    <input type="text" name="emergency" maxlength="15" id="id_emergency">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_occupation">Occupation <span class="optional">(optional)</span></label>
+    <input type="text" name="occupation" maxlength="100" id="id_occupation">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_nxt_of_kin">Next of kin <span class="optional">(optional)</span></label>
+    <input type="text" name="nxt_of_kin" maxlength="100" id="id_nxt_of_kin">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_address">Ghana Post address</label>
+    <input type="text" name="address" maxlength="100" required id="id_address">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_place_of_residence">Place of residence <span class="optional">(optional)</span></label>
+    <input type="text" name="place_of_residence" maxlength="200" id="id_place_of_residence">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_hometown">Hometown</label>
+    <input type="text" name="hometown" maxlength="100" required id="id_hometown">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_gender">Gender</label>
+    <select name="gender" id="id_gender">
+  <option value="male">Male</option>
+
+  <option value="female">Female</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_baptism">Have you been baptized?</label>
+    <select name="baptism" id="id_baptism">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_baptist_at_gcop">Were you baptized at GCOP?</label>
+    <select name="baptist_at_gcop" id="id_baptist_at_gcop">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field wide">
+    <label for="id_history">Brief history</label>
+    <textarea name="history" cols="40" rows="4" required id="id_history">
+</textarea>
+    
+    
+</div>
+
+</div></section>
+    <section class="card" data-stage="2" hidden><div class="fields">
+<div class="field">
+    <label for="id_marital_status">Marital status</label>
+    <select name="marital_status" id="id_marital_status">
+  <option value="married">Married</option>
+
+  <option value="divorced">Divorced</option>
+
+  <option value="single">Single</option>
+
+  <option value="widowed">Widowed</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_number_of_children">Number of children</label>
+    <input type="number" name="number_of_children" value="0" min="0" max="20" required id="id_number_of_children">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_number_of_survivors">Number of close relatives</label>
+    <input type="number" name="number_of_survivors" value="0" min="0" max="20" required id="id_number_of_survivors">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_parent_status">Are your parents alive?</label>
+    <select name="parent_status" id="id_parent_status">
+  <option value="Both">Yes, both</option>
+
+  <option value="Only Father">Only my father</option>
+
+  <option value="Only Mother">Only my mother</option>
+
+  <option value="None">No, neither</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_date_joined">When did you join GCOP? <span class="optional">(optional)</span></label>
+    <input type="date" name="date_joined" aria-describedby="id_date_joined_helptext" id="id_date_joined">
+    <p class="help" id="id_date_joined_helptext">If you only know the year, choose 1 January of that year.</p>
+    
+</div>
+
+
+<div class="field">
+    <label for="id_welfare_card_number">Welfare card number <span class="optional">(optional)</span></label>
+    <input type="text" name="welfare_card_number" maxlength="200" id="id_welfare_card_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_tithe_card_number">Tithe and dues card number <span class="optional">(optional)</span></label>
+    <input type="text" name="tithe_card_number" maxlength="200" id="id_tithe_card_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_church_branch">Church branch</label>
+    <select name="church_branch" id="id_church_branch">
+  <option value="Mercy Temple">Mercy Temple</option>
+
+  <option value="Shalom Temple">Shalom Temple</option>
+
+  <option value="Great is Jehovah">Great is Jehovah</option>
+
+  <option value="Christ the King">Christ the King</option>
+
+  <option value="Nhyira Temple">Nhyira Temple</option>
+
+  <option value="USA">USA</option>
+
+  <option value="CANADA">CANADA</option>
+
+</select>
+    
+    
+</div>
+
+
+<fieldset class="field wide choices">
+    <legend>Groups joined</legend>
+    <p class="help">Choose all that apply.</p>
+    <div id="id_group_name"><div>
+    <label for="id_group_name_0"><input type="checkbox" name="group_name" value="20" id="id_group_name_0">
+ Good Samaritan</label>
+
+</div><div>
+    <label for="id_group_name_1"><input type="checkbox" name="group_name" value="19" id="id_group_name_1">
+ Harvest Committee</label>
+
+</div><div>
+    <label for="id_group_name_2"><input type="checkbox" name="group_name" value="18" id="id_group_name_2">
+ Peace Group</label>
+
+</div><div>
+    <label for="id_group_name_3"><input type="checkbox" name="group_name" value="17" id="id_group_name_3">
+ Church Committee</label>
+
+</div><div>
+    <label for="id_group_name_4"><input type="checkbox" name="group_name" value="16" id="id_group_name_4">
+ Men&#x27;s Fellowship</label>
+
+</div><div>
+    <label for="id_group_name_5"><input type="checkbox" name="group_name" value="12" id="id_group_name_5">
+ Clergy</label>
+
+</div><div>
+    <label for="id_group_name_6"><input type="checkbox" name="group_name" value="13" id="id_group_name_6">
+ Elder</label>
+
+</div><div>
+    <label for="id_group_name_7"><input type="checkbox" name="group_name" value="14" id="id_group_name_7">
+ Worker</label>
+
+</div><div>
+    <label for="id_group_name_8"><input type="checkbox" name="group_name" value="15" id="id_group_name_8">
+ Media</label>
+
+</div><div>
+    <label for="id_group_name_9"><input type="checkbox" name="group_name" value="11" id="id_group_name_9">
+ Youth Ministry</label>
+
+</div><div>
+    <label for="id_group_name_10"><input type="checkbox" name="group_name" value="2" id="id_group_name_10">
+ Women&#x27;s Fellowship</label>
+
+</div><div>
+    <label for="id_group_name_11"><input type="checkbox" name="group_name" value="3" id="id_group_name_11">
+ Church Choir</label>
+
+</div><div>
+    <label for="id_group_name_12"><input type="checkbox" name="group_name" value="4" id="id_group_name_12">
+ Band</label>
+
+</div><div>
+    <label for="id_group_name_13"><input type="checkbox" name="group_name" value="5" id="id_group_name_13">
+ Ushers</label>
+
+</div><div>
+    <label for="id_group_name_14"><input type="checkbox" name="group_name" value="6" id="id_group_name_14">
+ Tambourine</label>
+
+</div><div>
+    <label for="id_group_name_15"><input type="checkbox" name="group_name" value="7" id="id_group_name_15">
+ Prayer</label>
+
+</div><div>
+    <label for="id_group_name_16"><input type="checkbox" name="group_name" value="8" id="id_group_name_16">
+ Children Ministry</label>
+
+</div><div>
+    <label for="id_group_name_17"><input type="checkbox" name="group_name" value="9" id="id_group_name_17">
+ Singing Band</label>
+
+</div><div>
+    <label for="id_group_name_18"><input type="checkbox" name="group_name" value="10" id="id_group_name_18">
+ Mercy Ladies</label>
+
+</div><div>
+    <label for="id_group_name_19"><input type="checkbox" name="group_name" value="1" id="id_group_name_19">
+ Lyric Group</label>
+
+</div><div>
+    <label for="id_group_name_20"><input type="checkbox" name="group_name" value="21" id="id_group_name_20">
+ Protocol</label>
+
+</div><div>
+    <label for="id_group_name_21"><input type="checkbox" name="group_name" value="22" id="id_group_name_21">
+ Welfare</label>
+
+</div>
+</div>
+    
+</fieldset>
+
+
+<div class="field">
+    <label for="id_position">Position held</label>
+    <input type="text" name="position" maxlength="250" required id="id_position">
+    
+    
+</div>
+
+</div></section>
+    <div class="stack" data-stage="3" hidden>
+        <p id="no-relatives" class="card">No relatives to add for this member. Press Next to review.</p>
+        <fieldset id="spouse" class="card part" disabled hidden><h2>Spouse</h2><div class="fields">
+<div class="field">
+    <label for="id_spouse_first_name">Spouse&#x27;s surname</label>
+    <input type="text" name="spouse_first_name" maxlength="250" required id="id_spouse_first_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_spouse_other_name">Spouse&#x27;s other names</label>
+    <input type="text" name="spouse_other_name" maxlength="250" required id="id_spouse_other_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_spouse_phone_number">Spouse&#x27;s phone number</label>
+    <input type="text" name="spouse_phone_number" maxlength="15" required id="id_spouse_phone_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_spouse_is_member">Is your spouse a member of GCOP?</label>
+    <select name="spouse_is_member" id="id_spouse_is_member">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+</div></fieldset>
+        <div id="child-list" class="stack"></div>
+        <fieldset id="father" class="card part" disabled hidden><h2>Father</h2><div class="fields">
+<div class="field">
+    <label for="id_father_first_name">Father&#x27;s surname</label>
+    <input type="text" name="father_first_name" maxlength="250" required id="id_father_first_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_father_other_name">Father&#x27;s other names</label>
+    <input type="text" name="father_other_name" maxlength="250" required id="id_father_other_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_father_phone_number">Father&#x27;s phone number <span class="optional">(optional)</span></label>
+    <input type="text" name="father_phone_number" maxlength="15" id="id_father_phone_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_father_is_member">Is your father a member of GCOP?</label>
+    <select name="father_is_member" id="id_father_is_member">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+</div></fieldset>
+        <fieldset id="mother" class="card part" disabled hidden><h2>Mother</h2><div class="fields">
+<div class="field">
+    <label for="id_mother_first_name">Mother&#x27;s surname</label>
+    <input type="text" name="mother_first_name" maxlength="250" required id="id_mother_first_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_mother_other_name">Mother&#x27;s other names</label>
+    <input type="text" name="mother_other_name" maxlength="250" required id="id_mother_other_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_mother_phone_number">Mother&#x27;s phone number <span class="optional">(optional)</span></label>
+    <input type="text" name="mother_phone_number" maxlength="15" id="id_mother_phone_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_mother_is_member">Is your mother a member of GCOP?</label>
+    <select name="mother_is_member" id="id_mother_is_member">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+</div></fieldset>
+        <div id="relative-list" class="stack"></div>
+    </div>
+    <div class="stack" data-stage="4" hidden>
+        <p>Nothing is saved until you press <strong>Save member</strong>.</p>
+        <div id="review" class="stack"></div>
+    </div>
+    <div class="actions form-actions">
+        <button id="previous" class="btn secondary" type="button" hidden>Previous</button>
+        <button id="next" class="btn">Next</button>
+        <button id="restart" class="btn secondary" type="button">Clear form</button>
+    </div>
+</form>
+<template id="child-template"><fieldset class="card part"><h2>Child __n__</h2><div class="fields">
+<div class="field">
+    <label for="id_child-__n__-child_first_name">Child&#x27;s surname</label>
+    <input type="text" name="child-__n__-child_first_name" maxlength="250" required id="id_child-__n__-child_first_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_child-__n__-child_other_name">Child&#x27;s other names</label>
+    <input type="text" name="child-__n__-child_other_name" maxlength="250" required id="id_child-__n__-child_other_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_child-__n__-child_phone_number">Child&#x27;s phone number <span class="optional">(optional)</span></label>
+    <input type="text" name="child-__n__-child_phone_number" maxlength="15" id="id_child-__n__-child_phone_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_child-__n__-child_is_member">Is your child a member of GCOP?</label>
+    <select name="child-__n__-child_is_member" id="id_child-__n__-child_is_member">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+</div></fieldset></template>
+<template id="relative-template"><fieldset class="card part"><h2>Close relative __n__</h2><div class="fields">
+<div class="field">
+    <label for="id_relative-__n__-survivor_first_name">Relative&#x27;s surname</label>
+    <input type="text" name="relative-__n__-survivor_first_name" maxlength="250" required id="id_relative-__n__-survivor_first_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_relative-__n__-survivor_other_name">Relative&#x27;s other names</label>
+    <input type="text" name="relative-__n__-survivor_other_name" maxlength="250" required id="id_relative-__n__-survivor_other_name">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_relative-__n__-survivor_phone_number">Relative&#x27;s phone number <span class="optional">(optional)</span></label>
+    <input type="text" name="relative-__n__-survivor_phone_number" maxlength="15" id="id_relative-__n__-survivor_phone_number">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_relative-__n__-survivor_relation">Relationship with relative</label>
+    <select name="relative-__n__-survivor_relation" id="id_relative-__n__-survivor_relation">
+  <option value="mother">Mother</option>
+
+  <option value="father">Father</option>
+
+  <option value="child">Child</option>
+
+  <option value="sibling">Sibling</option>
+
+  <option value="aunty">Aunty</option>
+
+  <option value="uncle">Uncle</option>
+
+  <option value="cousin">Cousin</option>
+
+  <option value="niece">Niece</option>
+
+  <option value="nephew">Nephew</option>
+
+  <option value="grandparent">GrandParent</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_relative-__n__-survivor_is_member">Is your relative a member of GCOP?</label>
+    <select name="relative-__n__-survivor_is_member" id="id_relative-__n__-survivor_is_member">
+  <option value="True">Yes</option>
+
+  <option value="False">No</option>
+
+</select>
+    
+    
+</div>
+
+</div></fieldset></template>
+
+</main>
+
+
+
+</body>
+</html>

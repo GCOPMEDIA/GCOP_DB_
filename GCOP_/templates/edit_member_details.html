@@ -1,368 +1,52 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Member Details</title>
-    {% load static %}
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        body {
-            background: url("{% static 'images/logo.png' %}") no-repeat center center fixed;
-            background-size: contain;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            padding: 20px;
-            overflow-y: auto;
-            position: relative;
-        }
-
-        body::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(102, 51, 153, 0.7);
-            z-index: 0;
-        }
-
-        .container {
-            background: rgba(255, 255, 255, 0.18);
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            width: 100%;
-            max-width: 600px;
-            padding: 30px;
-            text-align: center;
-            z-index: 1;
-            position: relative;
-            animation: fadeIn 0.8s ease-in-out;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            max-height: 90vh;
-            overflow-y: auto;
-            color: #111;
-        }
-
-        h2 {
-            color: white;
-            font-weight: 600;
-            margin-bottom: 20px;
-        }
-
-        form {
-            text-align: left;
-            margin-top: 10px;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        label {
-            display:block; color: #fff; margin-bottom:6px; font-size:14px;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            background: rgba(255, 255, 255, 0.22);
-            color: #000;
-            transition: background 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        input::placeholder, textarea::placeholder { color: rgba(0,0,0,0.45); }
-
-        input:focus, textarea:focus {
-            background: rgba(255, 255, 255, 0.32);
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
-            outline: none;
-        }
-
-        .btn-primary {
-            background: #663399; border: none; padding: 12px 18px; border-radius: 8px;
-        }
-
-        .btn-secondary {
-            background: rgba(255,255,255,0.12); border: none; color: #fff; padding: 12px 18px; border-radius:8px;
-        }
-
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .form-actions { display:flex; gap:10px; margin-top:12px; justify-content:flex-start; }
-        @media (max-width: 780px) { .form-grid { grid-template-columns: 1fr; } .form-actions { flex-direction:column; } }
-
-        .error-message { color: #ffdddd; font-size:13px; margin-top:6px; }
-        .help-text { color: rgba(255,255,255,0.8); font-size:13px; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h2>Edit Member Details</h2>
-
-    {% if form.non_field_errors %}
-        <div class="error-message">{{ form.non_field_errors }}</div>
-    {% endif %}
-
-    <form method="POST" enctype="multipart/form-data">
-        {% csrf_token %}
-        <div class="form-grid">
-            <div class="form-group">
-                <label for="{{ form.f_name.id_for_label }}">{{ form.f_name.label }}</label>
-                <input
-                    type="text"
-                    id="{{ form.f_name.id_for_label }}"
-                    name="{{ form.f_name.html_name }}"
-                    value="{{ form.f_name.value|default_if_none:"" }}"
-                    placeholder="{{ form.f_name.field.widget.attrs.placeholder|default_if_none:"First name" }}"
-                />
-                {% if form.f_name.errors %}
-                    <div class="error-message">{{ form.f_name.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.l_name.id_for_label }}">{{ form.l_name.label }}</label>
-                <input
-                    type="text"
-                    id="{{ form.l_name.id_for_label }}"
-                    name="{{ form.l_name.html_name }}"
-                    value="{{ form.l_name.value|default_if_none:"" }}"
-                    placeholder="{{ form.l_name.field.widget.attrs.placeholder|default_if_none:"Last name" }}"
-                />
-                {% if form.l_name.errors %}
-                    <div class="error-message">{{ form.l_name.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.date_of_birth.id_for_label }}">{{ form.date_of_birth.label }}</label>
-                {{ form.date_of_birth }}
-                {% if form.date_of_birth.errors %}
-                    <div class="error-message">{{ form.date_of_birth.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.hometown.id_for_label }}">{{ form.hometown.label }}</label>
-                {{ form.hometown }}
-                {% if form.hometown.errors %}
-                    <div class="error-message">{{ form.hometown.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.gender.id_for_label }}">{{ form.gender.label }}</label>
-                {{ form.gender }}
-                {% if form.gender.errors %}
-                    <div class="error-message">{{ form.gender.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.marital_status.id_for_label }}">{{ form.marital_status.label }}</label>
-                {{ form.marital_status }}
-                {% if form.marital_status.errors %}
-                    <div class="error-message">{{ form.marital_status.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.date_joined.id_for_label }}">{{ form.date_joined.label }}</label>
-                {{ form.date_joined }}
-                {% if form.date_joined.errors %}
-                    <div class="error-message">{{ form.date_joined.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
-                {{ form.phone_number }}
-                {% if form.phone_number.errors %}
-                    <div class="error-message">{{ form.phone_number.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.emergency_num.id_for_label }}">{{ form.emergency_num.label }}</label>
-                {{ form.emergency_num }}
-                {% if form.emergency_num.errors %}
-                    <div class="error-message">{{ form.emergency_num.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.occupation.id_for_label }}">{{ form.occupation.label }}</label>
-                {{ form.occupation }}
-                {% if form.occupation.errors %}
-                    <div class="error-message">{{ form.occupation.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.nxt_of_kin.id_for_label }}">{{ form.nxt_of_kin.label }}</label>
-                {{ form.nxt_of_kin }}
-                {% if form.nxt_of_kin.errors %}
-                    <div class="error-message">{{ form.nxt_of_kin.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
-                {{ form.address }}
-                {% if form.address.errors %}
-                    <div class="error-message">{{ form.address.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.place_of_residence.id_for_label }}">{{ form.place_of_residence.label }}</label>
-                {{ form.place_of_residence }}
-                {% if form.place_of_residence.errors %}
-                    <div class="error-message">{{ form.place_of_residence.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.history.id_for_label }}">{{ form.history.label }}</label>
-                <textarea id="{{ form.history.id_for_label }}" name="{{ form.history.html_name }}">{{ form.history.value|default_if_none:"" }}</textarea>
-                {% if form.history.errors %}
-                    <div class="error-message">{{ form.history.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            
-
-            <div class="form-group">
-                <label for="{{ form.baptism_status.id_for_label }}">Baptized?</label>
-                {{ form.baptism_status }}
-                {% if form.baptism_status.errors %}
-                    <div class="error-message">{{ form.baptism_status.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.baptist_at_gcop.id_for_label }}">Baptized at GCOP?</label>
-                {{ form.baptist_at_gcop }}
-                {% if form.baptist_at_gcop.errors %}
-                    <div class="error-message">{{ form.baptist_at_gcop.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <!-- Group Information Section -->
-            <div class="form-group" style="grid-column: 1 / -1;">
-                <h4 style="color: white; font-size: 16px; margin-top: 20px; margin-bottom: 15px;">Groups & Position</h4>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form_1.group.id_for_label }}">{{ form_1.group.label }}</label>
-                {{ form_1.group }}
-                {% if form_1.group.errors %}
-                    <div class="error-message">{{ form_1.group.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form_1.group_position.id_for_label }}">{{ form_1.group_position.label }}</label>
-                {{ form_1.group_position }}
-                {% if form_1.group_position.errors %}
-                    <div class="error-message">{{ form_1.group_position.errors|join:", " }}</div>
-                {% endif %}
-            </div>
-
-            {% for hidden in form.hidden_fields %}
-                {{ hidden }}
-            {% endfor %}
-            {% for hidden in form_1.hidden_fields %}
-                {{ hidden }}
-            {% endfor %}
-        </div>
-
-        <div class="form-actions">
-            <button type="submit" name="save_member" value="true" class="btn btn-primary">Save changes</button>
-            <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
-        </div>
-    </form>
-
-    <!-- Add Child Section -->
-    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.3);">
-        <h3 style="color: white; font-size: 18px; margin-bottom: 20px;">Add Child</h3>
-        
-        {% if member_children %}
-            <div style="margin-bottom: 20px; background: rgba(76, 175, 80, 0.2); padding: 15px; border-radius: 6px;">
-                <h5 style="color: #4CAF50; margin-bottom: 10px;">Children:</h5>
-                <ul style="margin: 0; padding-left: 20px; color: white;">
-                    {% for child in member_children %}
-                        <li>{{ child.f_name }} {{ child.l_name }} (Phone: {{ child.phone_number|default:"N/A" }})</li>
-                    {% endfor %}
-                </ul>
-            </div>
-        {% endif %}
-
-        <form method="POST" style="text-align: left;">
-            {% csrf_token %}
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="{{ child_form.child_first_name.id_for_label }}">{{ child_form.child_first_name.label }}</label>
-                    {{ child_form.child_first_name }}
-                    {% if child_form.child_first_name.errors %}
-                        <div class="error-message">{{ child_form.child_first_name.errors|join:", " }}</div>
-                    {% endif %}
-                </div>
-
-                <div class="form-group">
-                    <label for="{{ child_form.child_other_name.id_for_label }}">{{ child_form.child_other_name.label }}</label>
-                    {{ child_form.child_other_name }}
-                    {% if child_form.child_other_name.errors %}
-                        <div class="error-message">{{ child_form.child_other_name.errors|join:", " }}</div>
-                    {% endif %}
-                </div>
-
-                <div class="form-group">
-                    <label for="{{ child_form.child_phone_number.id_for_label }}">{{ child_form.child_phone_number.label }}</label>
-                    {{ child_form.child_phone_number }}
-                    {% if child_form.child_phone_number.errors %}
-                        <div class="error-message">{{ child_form.child_phone_number.errors|join:", " }}</div>
-                    {% endif %}
-                </div>
-
-                <div class="form-group">
-                    <label for="{{ child_form.child_is_member.id_for_label }}">{{ child_form.child_is_member.label }}</label>
-                    {{ child_form.child_is_member }}
-                    {% if child_form.child_is_member.errors %}
-                        <div class="error-message">{{ child_form.child_is_member.errors|join:", " }}</div>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="form-actions">
-                <button type="submit" name="add_child" class="btn btn-primary">Add Child</button>
-            </div>
-        </form>
-    </div>
-
+{% extends "base.html" %}
+{% block title %}Edit member{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><p class="muted">Edit member</p><h1>{{ member.f_name }} {{ member.l_name }}</h1></div>
+    {% if "upload_member_image" in can_open %}<a href="{% url 'upload_member_image' member.member_id %}">{% if member.member_image %}Change photo{% else %}Add photo{% endif %}</a>{% endif %}
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+{% if conflicts %}
+<div class="notice error" role="alert">
+    <p><strong>Not saved yet: someone else changed this member while you were editing.</strong></p>
+    <ul>{% for label, now, mine in conflicts %}<li>{{ label }}{% if now %} is now "{{ now }}"{% endif %}{% if mine %}. You entered "{{ mine }}", which will replace it if you save{% endif %}.</li>{% endfor %}</ul>
+    <p>The form below has their latest details with your changes added. Check it, then save again.</p>
+</div>
+{% endif %}
+{% if form.errors or form_1.errors %}{% if form.errors %}{% include "_form_errors.html" %}{% else %}{% include "_form_errors.html" with form=form_1 %}{% endif %}{% endif %}
+<form class="card" method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <h2>Member details</h2>
+    {# Loops over every field, so none can be left out and erased on save #}
+    <div class="fields">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+    <h2>Groups</h2>
+    <div class="fields">{% for field in form_1 %}{% include "_field.html" %}{% endfor %}</div>
+    <div class="actions form-actions">
+        <a class="btn secondary" href="{% url 'print_preview' member.member_id %}">Cancel</a>
+        <button class="btn" name="save_member" value="true">Save changes</button>
+    </div>
+</form>
+<section class="card">
+    <h2>Relatives</h2>
+    {% if relatives %}
+    <form class="stack" method="post" novalidate>
+        {% csrf_token %}
+        {% for form in relatives %}
+        <fieldset>
+            <legend>{{ form.instance.f_name }} {{ form.instance.l_name }} <span class="muted small">{{ form.instance.relationship|default:"Relative" }}{% if form.instance.phone_number %}, {{ form.instance.phone_number }}{% endif %}</span></legend>
+            <div class="fields">{% for field in form %}{% include "_field.html" with plain=True %}{% endfor %}</div>
+        </fieldset>
+        {% endfor %}
+        <div class="actions"><button class="btn secondary" name="save_relatives" value="true">Save relatives</button></div>
+    </form>
+    {% else %}<p class="muted">No relatives recorded.</p>{% endif %}
+    <h3>Add a child</h3>
+    {% include "_form_errors.html" with form=child_form %}
+    <form class="stack" method="post" novalidate>
+        {% csrf_token %}
+        <div class="fields">{% for field in child_form %}{% include "_field.html" %}{% endfor %}</div>
+        <div class="actions"><button class="btn secondary" name="add_child" value="true">Add child</button></div>
+    </form>
+</section>
+{% endblock %}

@@ -17,6 +17,8 @@ import cloudinary
 import dj_database_url
 from dotenv import load_dotenv
 
+# Local overrides (git-ignored). Loaded first, so its values win over .env.
+load_dotenv(Path(__file__).resolve().parent.parent / ".env.local")
 load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -26,10 +28,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-s)e7eeh2k$ai&)9_fg3cbz36y$hcng3(rf@l9t-6h51t6x&5*)"
+# Set DJANGO_SECRET_KEY on the live server: the fallback is in git history.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or "django-insecure-s)e7eeh2k$ai&)9_fg3cbz36y$hcng3(rf@l9t-6h51t6x&5*)"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Set DJANGO_DEBUG=False on the live server.
+DEBUG = os.environ.get("DJANGO_DEBUG", "True").strip().lower() in ("1", "true", "yes")
+
+# Send login cookies over HTTPS only when not in local debug mode
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_FAILURE_VIEW = "GCOP_.views.csrf_failure"
+
+# Limits wrong passwords: see GCOP_/auth.py
+AUTHENTICATION_BACKENDS = ["GCOP_.auth.LimitedModelBackend"]
+
+TEST_RUNNER = "GCOP_.testing.LocalTestRunner"
+
+LOGIN_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
 
 ALLOWED_HOSTS = [
     "localhost",
@@ -58,6 +75,12 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "GCOP_.visits.VisitMiddleware",
+    # Every page needs login unless its view is marked @login_not_required
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # Then checks the user's groups and page ticks: see GCOP_/access.py
+    "GCOP_.access.GroupAccessMiddleware",
+    "GCOP_.online.OnlineMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -68,7 +91,7 @@ ROOT_URLCONF = "GCOP_DB_.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [os.path.join(BASE_DIR, "GCOP_", "templates")],  # before Django's own, for templates/admin
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -76,6 +99,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "GCOP_.context_processors.navigation",
             ],
         },
     },
@@ -90,7 +114,7 @@ GOOGLE_DRIVE_STORAGE_MEDIA_ROOT = "1A7lHRGhCbVd7u67X0tqOrKtxQOhamKe6"
 
 import os
 
-STATIC_URL = "/static/"
+STATIC_URL = "/staticfiles/"
 
 # Add this line to include your app-level static folder
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "GCOP_", "static")]
@@ -108,6 +132,7 @@ cloudinary.config(
     cloud_name=os.getenv("CLOUD_NAME"),
     api_key=os.getenv("API_KEY"),
     api_secret=os.getenv("API_SECRET"),
+    secure=True,  # https photo links
 )
 
 CLOUDINARY_STORAGE = {

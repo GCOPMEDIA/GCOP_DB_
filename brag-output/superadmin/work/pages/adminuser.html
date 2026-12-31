@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+
+<html data-theme="light" lang="en-us" dir="ltr">
+<head>
+<title>ama.helper | Change user | Django site admin</title>
+<link rel="stylesheet" href="/staticfiles/admin/css/base.css">
+
+  <link rel="stylesheet" href="/staticfiles/admin/css/dark_mode.css">
+  
+
+
+  <link rel="stylesheet" href="/staticfiles/admin/css/nav_sidebar.css">
+  
+
+<link rel="stylesheet" href="/staticfiles/admin/css/forms.css">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/staticfiles/admin/css/responsive.css">
+    
+
+<meta name="robots" content="NONE,NOARCHIVE">
+</head>
+
+<body class=" app-auth model-user change-form"
+  data-admin-utc-offset="0">
+<a href="#content-start" class="skip-to-content-link">Skip to main content</a>
+<!-- Container -->
+<div id="container">
+
+    
+    <!-- Header -->
+    
+      <header id="header">
+        <div id="branding">
+        
+<div id="site-name"><a href="/admin/">Django administration</a></div>
+
+
+        </div>
+        
+        
+        <div id="user-tools">
+            
+                Welcome,
+                <strong>Sample</strong>.
+            
+            
+                
+                    <a href="/">View site</a> /
+                
+                
+                    
+                    
+                
+                
+                <a href="/admin/password_change/">Change password</a> /
+                
+                <form id="logout-form" method="post" action="/admin/logout/">
+                    <input type="hidden" name="x">
+                    <button type="submit">Log out</button>
+                </form>
+                
+<button class="theme-toggle">
+  <span class="visually-hidden theme-label-when-auto">Toggle theme (current theme: auto)</span>
+  <span class="visually-hidden theme-label-when-light">Toggle theme (current theme: light)</span>
+  <span class="visually-hidden theme-label-when-dark">Toggle theme (current theme: dark)</span>
+  <svg aria-hidden="true" class="theme-icon-when-auto">
+    <use xlink:href="#icon-auto" />
+  </svg>
+  <svg aria-hidden="true" class="theme-icon-when-dark">
+    <use xlink:href="#icon-moon" />
+  </svg>
+  <svg aria-hidden="true" class="theme-icon-when-light">
+    <use xlink:href="#icon-sun" />
+  </svg>
+</button>
+
+            
+        </div>
+        
+        
+        
+      </header>
+    
+    <!-- END Header -->
+    
+      <nav aria-label="Breadcrumbs">
+        
+<div class="breadcrumbs">
+<a href="/admin/">Home</a>
+&rsaquo; <a href="/admin/auth/">Authentication and Authorization</a>
+&rsaquo; <a href="/admin/auth/user/">Users</a>
+&rsaquo; ama.helper
+</div>
+
+      </nav>
+    
+    
+
+    <div class="main" id="main">
+      
+        
+          
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="Toggle navigation"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="Sidebar">
+  <input type="search" id="nav-filter"
+         placeholder="Start typing to filter…"
+         aria-label="Filter navigation items">
+  
+
+
+  
+    <div class="app-auth module current-app">
+      <table>
+        <caption>
+          <a href="/admin/auth/" class="section" title="Models in the Authentication and Authorization application">Authentication and Authorization</a>
+        </caption>
+        
+          
+            <tr class="model-group">
+              <th scope="row" id="auth-group">
+                
+                  <a href="/admin/auth/group/">Groups</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/auth/group/add/" class="addlink" aria-describedby="auth-group">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-user current-model">
+              <th scope="row" id="auth-user">
+                
+                  <a href="/admin/auth/user/" aria-current="page">Users</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/auth/user/add/" class="addlink" aria-describedby="auth-user">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-GCOP_ module">
+      <table>
+        <caption>
+          <a href="/admin/GCOP_/" class="section" title="Models in the Gcop_ application">Gcop_</a>
+        </caption>
+        
+          
+            <tr class="model-branches">
+              <th scope="row" id="GCOP_-branches">
+                
+                  <a href="/admin/GCOP_/branches/">Branchess</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/GCOP_/branches/add/" class="addlink" aria-describedby="GCOP_-branches">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-churchpositions">
+              <th scope="row" id="GCOP_-churchpositions">
+                
+                  <a href="/admin/GCOP_/churchpositions/">Church positionss</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/GCOP_/churchpositions/add/" class="addlink" aria-describedby="GCOP_-churchpositions">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-groups">
+              <th scope="row" id="GCOP_-groups">
+                
+                  <a href="/admin/GCOP_/groups/">Groupss</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/GCOP_/groups/add/" class="addlink" aria-describedby="GCOP_-groups">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-joinedgroups">
+              <th scope="row" id="GCOP_-joinedgroups">
+                
+                  <a href="/admin/GCOP_/joinedgroups/">Joinedgroupss</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/GCOP_/joinedgroups/add/" class="addlink" aria-describedby="GCOP_-joinedgroups">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-memberchange">
+              <th scope="row" id="GCOP_-memberchange">
+                
+                  <a href="/admin/GCOP_/memberchange/">Member changes</a>
+                
+              </th>
+
+              
+                <td></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-member">
+              <th scope="row" id="GCOP_-member">
+                
+                  <a href="/admin/GCOP_/member/">Members</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/GCOP_/member/add/" class="addlink" aria-describedby="GCOP_-member">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-relations">
+              <th scope="row" id="GCOP_-relations">
+                
+                  <a href="/admin/GCOP_/relations/">Relationss</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/GCOP_/relations/add/" class="addlink" aria-describedby="GCOP_-relations">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+
+
+</nav>
+
+        
+      
+      <main id="content-start" class="content" tabindex="-1">
+        
+          
+        
+        <!-- Content -->
+        <div id="content" class="colM">
+          
+          <h1>Change user</h1>
+          <h2>ama.helper</h2>
+          <div id="content-main">
+
+
+  <ul class="object-tools">
+    
+      
+
+<li>
+    
+    <a href="/admin/auth/user/2/history/" class="historylink">History</a>
+</li>
+
+
+
+    
+  </ul>
+
+
+<form method="post" id="user_form" novalidate><input type="hidden" name="x">
+<div>
+
+
+
+
+
+
+
+  <fieldset class="module aligned ">
+    
+    
+    
+        <div class="form-row field-username">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label class="required" for="id_username">Username:</label>
+                                
+                                    <input type="text" name="username" value="ama.helper" class="vTextField" maxlength="150" autocapitalize="none" autocomplete="username" required aria-describedby="id_username_helptext" id="id_username">
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_username_helptext">
+                            <div>Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-password">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label>Password:</label>
+                                
+                                    <div disabled aria-describedby="id_password_helptext" id="id_password">
+  <p>
+    
+    <strong>algorithm</strong>: <bdi>pbkdf2_sha256</bdi>
+    
+    <strong>iterations</strong>: <bdi>870000</bdi>
+    
+    <strong>salt</strong>: <bdi>Hf7uRs****************</bdi>
+    
+    <strong>hash</strong>: <bdi>UNsLPZ**************************************</bdi>
+    
+  </p>
+  <p><a class="button" href="../password/">Reset password</a></p>
+</div>
+                                
+                            
+                        </div>
+                    
+                        <div class="help">
+                            <div>Raw passwords are not stored, so there is no way to see the user’s password.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+    
+</fieldset>
+
+
+  <fieldset class="module aligned " aria-labelledby="fieldset-0-1-heading">
+    
+        
+        <h2 id="fieldset-0-1-heading" class="fieldset-heading">Personal info</h2>
+        
+    
+    
+    
+        <div class="form-row field-first_name">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_first_name">First name:</label>
+                                
+                                    <input type="text" name="first_name" value="Ama" class="vTextField" maxlength="150" id="id_first_name">
+                                
+                            
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-last_name">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_last_name">Last name:</label>
+                                
+                                    <input type="text" name="last_name" value="Helper" class="vTextField" maxlength="150" id="id_last_name">
+                                
+                            
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-email">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_email">Email address:</label>
+                                
+                                    <input type="email" name="email" class="vTextField" maxlength="254" id="id_email">
+                                
+                            
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+    
+</fieldset>
+
+
+  <fieldset class="module aligned " aria-labelledby="fieldset-0-2-heading">
+    
+        
+        <h2 id="fieldset-0-2-heading" class="fieldset-heading">Permissions</h2>
+        
+    
+    
+    
+        <div class="form-row field-is_active">
+            
+            
+                <div>
+                    
+                        <div class="flex-container checkbox-row">
+                            
+                                <input type="checkbox" name="is_active" aria-describedby="id_is_active_helptext" id="id_is_active" checked><label class="vCheckboxLabel" for="id_is_active">Active</label>
+                            
+                        </div>
+                    
+                        <div class="help" id="id_is_active_helptext">
+                            <div>Designates whether this user should be treated as active. Unselect this instead of deleting accounts.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-is_staff">
+            
+            
+                <div>
+                    
+                        <div class="flex-container checkbox-row">
+                            
+                                <input type="checkbox" name="is_staff" aria-describedby="id_is_staff_helptext" id="id_is_staff"><label class="vCheckboxLabel" for="id_is_staff">Staff status</label>
+                            
+                        </div>
+                    
+                        <div class="help" id="id_is_staff_helptext">
+                            <div>Designates whether the user can log into this admin site.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-is_superuser">
+            
+            
+                <div>
+                    
+                        <div class="flex-container checkbox-row">
+                            
+                                <input type="checkbox" name="is_superuser" aria-describedby="id_is_superuser_helptext" id="id_is_superuser"><label class="vCheckboxLabel" for="id_is_superuser">Superuser status</label>
+                            
+                        </div>
+                    
+                        <div class="help" id="id_is_superuser_helptext">
+                            <div>Designates that this user has all permissions without explicitly assigning them.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-groups">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_groups">Groups:</label>
+                                
+                                    <div class="related-widget-wrapper" data-model-ref="group">
+    <select name="groups" data-context="available-source" aria-describedby="id_groups_helptext" id="id_groups" multiple class="selectfilter" data-field-name="groups" data-is-stacked="0">
+  <option value="2">2 ADDING IMAGES GROUP</option>
+
+  <option value="1">2 REGISTRANTS(ADD MEMBERS ONLY)</option>
+
+  <option value="3">3 DETIALS EDIT</option>
+
+  <option value="4">QR ADMINS MT</option>
+
+</select>
+    
+        <a class="related-widget-wrapper-link add-related" id="add_id_groups"
+            data-popup="yes"
+            href="/admin/auth/group/add/?_to_field=id&amp;_popup=1"
+            title="Add another group"><img src="/staticfiles/admin/img/icon-addlink.svg" alt="" width="20" height="20"></a>
+    
+</div>
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_groups_helptext">
+                            <div>The groups this user belongs to. A user will get all permissions granted to each of their groups. Hold down “Control”, or “Command” on a Mac, to select more than one.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-user_permissions">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_user_permissions">User permissions:</label>
+                                
+                                    <div class="related-widget-wrapper" data-model-ref="permission">
+    <select name="user_permissions" data-context="available-source" aria-describedby="id_user_permissions_helptext" id="id_user_permissions" multiple class="selectfilter" data-field-name="user permissions" data-is-stacked="0">
+  <option value="1">Administration | log entry | Can add log entry</option>
+
+  <option value="2">Administration | log entry | Can change log entry</option>
+
+  <option value="3">Administration | log entry | Can delete log entry</option>
+
+  <option value="4">Administration | log entry | Can view log entry</option>
+
+  <option value="9">Authentication and Authorization | group | Can add group</option>
+
+  <option value="10">Authentication and Authorization | group | Can change group</option>
+
+  <option value="11">Authentication and Authorization | group | Can delete group</option>
+
+  <option value="12">Authentication and Authorization | group | Can view group</option>
+
+  <option value="5">Authentication and Authorization | permission | Can add permission</option>
+
+  <option value="6">Authentication and Authorization | permission | Can change permission</option>
+
+  <option value="7">Authentication and Authorization | permission | Can delete permission</option>
+
+  <option value="8">Authentication and Authorization | permission | Can view permission</option>
+
+  <option value="13">Authentication and Authorization | user | Can add user</option>
+
+  <option value="14">Authentication and Authorization | user | Can change user</option>
+
+  <option value="15">Authentication and Authorization | user | Can delete user</option>
+
+  <option value="16">Authentication and Authorization | user | Can view user</option>
+
+  <option value="17">Content Types | content type | Can add content type</option>
+
+  <option value="18">Content Types | content type | Can change content type</option>
+
+  <option value="19">Content Types | content type | Can delete content type</option>
+
+  <option value="20">Content Types | content type | Can view content type</option>
+
+  <option value="29">Gcop_ | attendance | Can add attendance</option>
+
+  <option value="30">Gcop_ | attendance | Can change attendance</option>
+
+  <option value="31">Gcop_ | attendance | Can delete attendance</option>
+
+  <option value="32">Gcop_ | attendance | Can view attendance</option>
+
+  <option value="25">Gcop_ | attendance mercy temple | Can add attendance mercy temple</option>
+
+  <option value="26">Gcop_ | attendance mercy temple | Can change attendance mercy temple</option>
+
+  <option value="27">Gcop_ | attendance mercy temple | Can delete attendance mercy temple</option>
+
+  <option value="28">Gcop_ | attendance mercy temple | Can view attendance mercy temple</option>
+
+  <option value="33">Gcop_ | auth group | Can add auth group</option>
+
+  <option value="34">Gcop_ | auth group | Can change auth group</option>
+
+  <option value="35">Gcop_ | auth group | Can delete auth group</option>
+
+  <option value="36">Gcop_ | auth group | Can view auth group</option>
+
+  <option value="37">Gcop_ | auth group permissions | Can add auth group permissions</option>
+
+  <option value="38">Gcop_ | auth group permissions | Can change auth group permissions</option>
+
+  <option value="39">Gcop_ | auth group permissions | Can delete auth group permissions</option>
+
+  <option value="40">Gcop_ | auth group permissions | Can view auth group permissions</option>
+
+  <option value="41">Gcop_ | auth permission | Can add auth permission</option>
+
+  <option value="42">Gcop_ | auth permission | Can change auth permission</option>
+
+  <option value="43">Gcop_ | auth permission | Can delete auth permission</option>
+
+  <option value="44">Gcop_ | auth permission | Can view auth permission</option>
+
+  <option value="45">Gcop_ | auth user | Can add auth user</option>
+
+  <option value="46">Gcop_ | auth user | Can change auth user</option>
+
+  <option value="47">Gcop_ | auth user | Can delete auth user</option>
+
+  <option value="48">Gcop_ | auth user | Can view auth user</option>
+
+  <option value="49">Gcop_ | auth user groups | Can add auth user groups</option>
+
+  <option value="50">Gcop_ | auth user groups | Can change auth user groups</option>
+
+  <option value="51">Gcop_ | auth user groups | Can delete auth user groups</option>
+
+  <option value="52">Gcop_ | auth user groups | Can view auth user groups</option>
+
+  <option value="53">Gcop_ | auth user user permissions | Can add auth user user permissions</option>
+
+  <option value="54">Gcop_ | auth user user permissions | Can change auth user user permissions</option>
+
+  <option value="55">Gcop_ | auth user user permissions | Can delete auth user user permissions</option>
+
+  <option value="56">Gcop_ | auth user user permissions | Can view auth user user permissions</option>
+
+  <option value="57">Gcop_ | branches | Can add branches</option>
+
+  <option value="58">Gcop_ | branches | Can change branches</option>
+
+  <option value="59">Gcop_ | branches | Can delete branches</option>
+
+  <option value="60">Gcop_ | branches | Can view branches</option>
+
+  <option value="93">Gcop_ | church id | Can add church id</option>
+
+  <option value="94">Gcop_ | church id | Can change church id</option>
+
+  <option value="95">Gcop_ | church id | Can delete church id</option>
+
+  <option value="96">Gcop_ | church id | Can view church id</option>
+
+  <option value="61">Gcop_ | church positions | Can add church positions</option>
+
+  <option value="62">Gcop_ | church positions | Can change church positions</option>
+
+  <option value="63">Gcop_ | church positions | Can delete church positions</option>
+
+  <option value="64">Gcop_ | church positions | Can view church positions</option>
+
+  <option value="65">Gcop_ | django admin log | Can add django admin log</option>
+
+  <option value="66">Gcop_ | django admin log | Can change django admin log</option>
+
+  <option value="67">Gcop_ | django admin log | Can delete django admin log</option>
+
+  <option value="68">Gcop_ | django admin log | Can view django admin log</option>
+
+  <option value="69">Gcop_ | django content type | Can add django content type</option>
+
+  <option value="70">Gcop_ | django content type | Can change django content type</option>
+
+  <option value="71">Gcop_ | django content type | Can delete django content type</option>
+
+  <option value="72">Gcop_ | django content type | Can view django content type</option>
+
+  <option value="73">Gcop_ | django migrations | Can add django migrations</option>
+
+  <option value="74">Gcop_ | django migrations | Can change django migrations</option>
+
+  <option value="75">Gcop_ | django migrations | Can delete django migrations</option>
+
+  <option value="76">Gcop_ | django migrations | Can view django migrations</option>
+
+  <option value="77">Gcop_ | django session | Can add django session</option>
+
+  <option value="78">Gcop_ | django session | Can change django session</option>
+
+  <option value="79">Gcop_ | django session | Can delete django session</option>
+
+  <option value="80">Gcop_ | django session | Can view django session</option>
+
+  <option value="81">Gcop_ | groups | Can add groups</option>
+
+  <option value="82">Gcop_ | groups | Can change groups</option>
+
+  <option value="83">Gcop_ | groups | Can delete groups</option>
+
+  <option value="84">Gcop_ | groups | Can view groups</option>
+
+  <option value="85">Gcop_ | joinedgroups | Can add joinedgroups</option>
+
+  <option value="86">Gcop_ | joinedgroups | Can change joinedgroups</option>
+
+  <option value="87">Gcop_ | joinedgroups | Can delete joinedgroups</option>
+
+  <option value="88">Gcop_ | joinedgroups | Can view joinedgroups</option>
+
+  <option value="101">Gcop_ | login attempt | Can add login attempt</option>
+
+  <option value="102">Gcop_ | login attempt | Can change login attempt</option>
+
+  <option value="103">Gcop_ | login attempt | Can delete login attempt</option>
+
+  <option value="104">Gcop_ | login attempt | Can view login attempt</option>
+
+  <option value="89">Gcop_ | member | Can add member</option>
+
+  <option value="90">Gcop_ | member | Can change member</option>
+
+  <option value="91">Gcop_ | member | Can delete member</option>
+
+  <option value="92">Gcop_ | member | Can view member</option>
+
+  <option value="105">Gcop_ | member change | Can add member change</option>
+
+  <option value="106">Gcop_ | member change | Can change member change</option>
+
+  <option value="107">Gcop_ | member change | Can delete member change</option>
+
+  <option value="108">Gcop_ | member change | Can view member change</option>
+
+  <option value="97">Gcop_ | relations | Can add relations</option>
+
+  <option value="98">Gcop_ | relations | Can change relations</option>
+
+  <option value="99">Gcop_ | relations | Can delete relations</option>
+
+  <option value="100">Gcop_ | relations | Can view relations</option>
+
+  <option value="21">Sessions | session | Can add session</option>
+
+  <option value="22">Sessions | session | Can change session</option>
+
+  <option value="23">Sessions | session | Can delete session</option>
+
+  <option value="24">Sessions | session | Can view session</option>
+
+</select>
+    
+        
+    
+</div>
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_user_permissions_helptext">
+                            <div>Specific permissions for this user. Hold down “Control”, or “Command” on a Mac, to select more than one.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+    
+</fieldset>
+
+
+  <fieldset class="module aligned " aria-labelledby="fieldset-0-3-heading">
+    
+        
+        <h2 id="fieldset-0-3-heading" class="fieldset-heading">Important dates</h2>
+        
+    
+    
+    
+        <div class="form-row field-last_login">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label>Last login:</label>
+                                
+                                    <p class="datetime">
+  Date: <input type="text" name="last_login_0" value="2026-12-30" class="vDateField" size="10" id="id_last_login_0">
+
+<br>
+  Time: <input type="text" name="last_login_1" value="17:19:43" class="vTimeField" size="8" id="id_last_login_1">
+
+
+</p>
+                                
+                            
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-date_joined">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label class="required">Date joined:</label>
+                                
+                                    <p class="datetime">
+  Date: <input type="text" name="date_joined_0" value="2026-12-30" class="vDateField" size="10" required id="id_date_joined_0">
+
+<br>
+  Time: <input type="text" name="date_joined_1" value="17:19:38" class="vTimeField" size="8" required id="id_date_joined_1">
+
+
+</p><input type="hidden" name="initial-date_joined_0" value="2026-12-30" id="initial-id_date_joined_0"><input type="hidden" name="initial-date_joined_1" value="17:19:38" id="initial-id_date_joined_1">
+                                
+                            
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+    
+</fieldset>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="submit-row">
+
+<input type="submit" value="Save" class="default" name="_save">
+
+<input type="submit" value="Save and add another" name="_addanother">
+<input type="submit" value="Save and continue editing" name="_continue">
+
+
+    
+    <a href="/admin/auth/user/2/delete/" class="deletelink">Delete</a>
+
+
+</div>
+
+
+
+    
+
+
+
+
+
+
+
+</div>
+</form></div>
+
+          
+          <br class="clear">
+        </div>
+        <!-- END Content -->
+      </main>
+    </div>
+    <footer id="footer"></footer>
+</div>
+<!-- END Container -->
+
+<!-- SVGs -->
+<svg xmlns="http://www.w3.org/2000/svg" class="base-svgs">
+  <symbol viewBox="0 0 24 24" width="1rem" height="1rem" id="icon-auto"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"/></symbol>
+  <symbol viewBox="0 0 24 24" width="1rem" height="1rem" id="icon-moon"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></symbol>
+  <symbol viewBox="0 0 24 24" width="1rem" height="1rem" id="icon-sun"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></symbol>
+</svg>
+<!-- END SVGs -->
+</body>
+</html>

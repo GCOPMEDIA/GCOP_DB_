@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scan QR · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/" aria-current="page">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="narrow">
+    
+    
+<div><h1>Scan a member's card</h1><p class="muted">Hold the QR code inside the frame to record attendance.</p></div>
+<section class="card">
+    <div id="reader"></div>
+    <p id="result" class="notice" role="status">Ready to scan</p>
+    <div class="actions"><button id="scan-again" class="btn" type="button" hidden>Scan next card</button><a href="/attendance-today/">See today's attendance</a></div>
+</section>
+
+</main>
+
+
+
+
+
+
+</body>
+</html>

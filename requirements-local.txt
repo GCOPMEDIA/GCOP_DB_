@@ -1,0 +1,25 @@
+# Packages this app actually imports, pinned to the versions in requirements.txt.
+# Use for local setup: requirements.txt pins fitz==0.0.1.dev2, which pip can no longer install.
+cloudinary==1.42.2
+dj-database-url==2.3.0
+Django==5.1.7
+django-cloudinary-storage==0.3.0
+django-googledrive-storage==1.6.0
+fpdf==1.7.2
+google-api-core==2.10.2
+google-api-python-client==2.163.0
+google-auth==1.35.0
+google-auth-httplib2==0.2.0
+Jinja2==3.1.4
+openpyxl==3.1.5
+pillow==11.1.0
+protobuf==4.25.6
+psycopg2-binary==2.9.10
+python-dateutil==2.9.0.post0
+python-dotenv==1.0.1
+qrcode==8.0
+requests==2.32.3
+tzdata==2025.1
+urllib3==2.2.3
+waitress==3.0.2
+whitenoise==6.9.0

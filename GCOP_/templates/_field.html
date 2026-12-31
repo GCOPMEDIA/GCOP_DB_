@@ -1,0 +1,15 @@
+{% if field.field.widget.input_type == "checkbox" and field.field.widget.allow_multiple_selected %}
+<fieldset class="field wide choices">
+    <legend>{{ field.label }}</legend>
+    <p class="help">Choose all that apply.</p>
+    {{ field }}
+    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</fieldset>
+{% else %}
+<div class="field{% if field.name == 'history' %} wide{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required and not plain %} <span class="optional">(optional)</span>{% endif %}</label>
+    {{ field }}
+    {% if field.help_text %}<p class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>
+{% endif %}

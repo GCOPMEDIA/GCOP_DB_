@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Attendance list · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/" aria-current="page">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="">
+    
+    
+<div><h1>Attendance list</h1><p class="muted">See who came, who did not, and how to reach them.</p></div>
+<nav class="actions" aria-label="Ready-made lists"><a class="btn secondary" href="?when=week&amp;day=2026-12-30&amp;who=came&amp;sort=name&amp;columns=surname&amp;columns=names&amp;columns=phone&amp;columns=came&amp;columns=times&amp;columns=missed&amp;columns=last&amp;columns=away&amp;columns=checkins">Came this week</a><a class="btn secondary" href="?when=week&amp;day=2026-12-30&amp;who=missed&amp;sort=away&amp;columns=surname&amp;columns=names&amp;columns=phone&amp;columns=emergency&amp;columns=kin&amp;columns=branch&amp;columns=last&amp;columns=away&amp;columns=row">Missed this week</a><a class="btn secondary" href="?when=week&amp;day=2026-12-23&amp;who=missed&amp;sort=away&amp;columns=surname&amp;columns=names&amp;columns=phone&amp;columns=emergency&amp;columns=kin&amp;columns=branch&amp;columns=last&amp;columns=away&amp;columns=row">Missed last week</a><a class="btn secondary" href="?when=all&amp;away=28&amp;sort=away&amp;columns=surname&amp;columns=names&amp;columns=phone&amp;columns=emergency&amp;columns=kin&amp;columns=branch&amp;columns=last&amp;columns=away&amp;columns=row">Stopped coming (4 weeks or more)</a><a class="btn secondary" href="?when=all&amp;who=never&amp;sort=name&amp;columns=surname&amp;columns=names&amp;columns=phone&amp;columns=emergency&amp;columns=kin&amp;columns=branch">Never checked in</a></nav>
+<form id="list-form" class="card" method="get">
+    <div class="fields three">
+        
+<div class="field">
+    <label for="id_when">Dates <span class="optional">(optional)</span></label>
+    <select name="when" id="id_when">
+  <option value="week">One week</option>
+
+  <option value="month">One month</option>
+
+  <option value="year">One year</option>
+
+  <option value="dates">Between two dates</option>
+
+  <option value="all" selected>All time</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_day">Any day in that week or month <span class="optional">(optional)</span></label>
+    <input type="date" name="day" id="id_day">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_year">Year <span class="optional">(optional)</span></label>
+    <select name="year" id="id_year">
+  <option value="2026">2026</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_start">From <span class="optional">(optional)</span></label>
+    <input type="date" name="start" id="id_start">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_end">To <span class="optional">(optional)</span></label>
+    <input type="date" name="end" id="id_end">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_who">Who to list <span class="optional">(optional)</span></label>
+    <select name="who" id="id_who">
+  <option value="" selected>Everyone</option>
+
+  <option value="came">Came</option>
+
+  <option value="missed">Did not come</option>
+
+  <option value="some">Missed at least one service</option>
+
+  <option value="never">Never checked in at all</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_away">Not seen for <span class="optional">(optional)</span></label>
+    <select name="away" id="id_away">
+  <option value="">Any length</option>
+
+  <option value="14">2 weeks or more</option>
+
+  <option value="28" selected>4 weeks or more</option>
+
+  <option value="90">3 months or more</option>
+
+  <option value="180">6 months or more</option>
+
+  <option value="365">1 year or more</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_often">How often they come <span class="optional">(optional)</span></label>
+    <select name="often" id="id_often">
+  <option value="" selected>Any</option>
+
+  <option value="every">Every time</option>
+
+  <option value="most">Most times</option>
+
+  <option value="sometimes">Sometimes</option>
+
+  <option value="rarely">Rarely</option>
+
+  <option value="none">Not at all</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_sort">Sort by <span class="optional">(optional)</span></label>
+    <select name="sort" id="id_sort">
+  <option value="name">Surname</option>
+
+  <option value="away" selected>Away longest first</option>
+
+  <option value="missed">Missed most first</option>
+
+  <option value="came">Came most first</option>
+
+  <option value="arrival">Earliest check-in first</option>
+
+</select>
+    
+    
+</div>
+
+
+    </div>
+    
+    <details class="picker">
+        <summary>More filters <span class="muted small">(time, day, gender, age)</span></summary>
+        <div class="fields three">
+<div class="field">
+    <label for="id_weekday">Services on <span class="optional">(optional)</span></label>
+    <select name="weekday" id="id_weekday">
+  <option value="" selected>Any day</option>
+
+  <option value="6">Sundays</option>
+
+  <option value="0">Mondays</option>
+
+  <option value="1">Tuesdays</option>
+
+  <option value="2">Wednesdays</option>
+
+  <option value="3">Thursdays</option>
+
+  <option value="4">Fridays</option>
+
+  <option value="5">Saturdays</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_time_from">Checked in from <span class="optional">(optional)</span></label>
+    <input type="time" name="time_from" id="id_time_from">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_time_to">Checked in until <span class="optional">(optional)</span></label>
+    <input type="time" name="time_to" id="id_time_to">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_least">Fewest check-ins for a service <span class="optional">(optional)</span></label>
+    <input type="number" name="least" min="1" max="1000" aria-describedby="id_least_helptext" id="id_least">
+    <p class="help" id="id_least_helptext">Raise this to ignore days when only a card or two was scanned.</p>
+    
+</div>
+
+
+<div class="field">
+    <label for="id_gender">Gender <span class="optional">(optional)</span></label>
+    <select name="gender" id="id_gender">
+  <option value="" selected>Everyone</option>
+
+  <option value="male">Male</option>
+
+  <option value="female">Female</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_marital">Marital status <span class="optional">(optional)</span></label>
+    <select name="marital" id="id_marital">
+  <option value="" selected>Any</option>
+
+  <option value="single">Single</option>
+
+  <option value="married">Married</option>
+
+  <option value="divorced">Divorced</option>
+
+  <option value="widowed">Widowed</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_baptised">Baptised <span class="optional">(optional)</span></label>
+    <select name="baptised" id="id_baptised">
+  <option value="" selected>Any</option>
+
+  <option value="yes">Baptised</option>
+
+  <option value="no">Not baptised</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_age_from">Age from <span class="optional">(optional)</span></label>
+    <input type="number" name="age_from" min="0" max="130" id="id_age_from">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_age_to">Age to <span class="optional">(optional)</span></label>
+    <input type="number" name="age_to" min="0" max="130" id="id_age_to">
+    
+    
+</div>
+
+</div>
+    </details>
+    
+    
+    <details class="picker">
+        <summary>Church branch <span class="muted small" data-count="branch"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">Tick none to include everyone.</legend>
+            <div id="id_branch"><div>
+    <label for="id_branch_0"><input type="checkbox" name="branch" value="1" id="id_branch_0">
+ Mercy Temple</label>
+
+</div><div>
+    <label for="id_branch_1"><input type="checkbox" name="branch" value="2" id="id_branch_1">
+ Shalom Temple</label>
+
+</div><div>
+    <label for="id_branch_2"><input type="checkbox" name="branch" value="none" id="id_branch_2">
+ No branch recorded</label>
+
+</div>
+</div>
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="branch">Tick all</button>
+        <button class="btn secondary" type="button" data-none="branch">Clear</button>
+    </details>
+    
+    <details class="picker">
+        <summary>Church groups <span class="muted small" data-count="group"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">Tick none to include everyone. Ticking several lists people in any of them.</legend>
+            <div id="id_group"><div>
+    <label for="id_group_0"><input type="checkbox" name="group" value="4" id="id_group_0">
+ Band</label>
+
+</div><div>
+    <label for="id_group_1"><input type="checkbox" name="group" value="8" id="id_group_1">
+ Children Ministry</label>
+
+</div><div>
+    <label for="id_group_2"><input type="checkbox" name="group" value="3" id="id_group_2">
+ Church Choir</label>
+
+</div><div>
+    <label for="id_group_3"><input type="checkbox" name="group" value="17" id="id_group_3">
+ Church Committee</label>
+
+</div><div>
+    <label for="id_group_4"><input type="checkbox" name="group" value="12" id="id_group_4">
+ Clergy</label>
+
+</div><div>
+    <label for="id_group_5"><input type="checkbox" name="group" value="13" id="id_group_5">
+ Elder</label>
+
+</div><div>
+    <label for="id_group_6"><input type="checkbox" name="group" value="20" id="id_group_6">
+ Good Samaritan</label>
+
+</div><div>
+    <label for="id_group_7"><input type="checkbox" name="group" value="19" id="id_group_7">
+ Harvest Committee</label>
+
+</div><div>
+    <label for="id_group_8"><input type="checkbox" name="group" value="1" id="id_group_8">
+ Lyric Group</label>
+
+</div><div>
+    <label for="id_group_9"><input type="checkbox" name="group" value="15" id="id_group_9">
+ Media</label>
+
+</div><div>
+    <label for="id_group_10"><input type="checkbox" name="group" value="16" id="id_group_10">
+ Men&#x27;s Fellowship</label>
+
+</div><div>
+    <label for="id_group_11"><input type="checkbox" name="group" value="10" id="id_group_11">
+ Mercy Ladies</label>
+
+</div><div>
+    <label for="id_group_12"><input type="checkbox" name="group" value="18" id="id_group_12">
+ Peace Group</label>
+
+</div><div>
+    <label for="id_group_13"><input type="checkbox" name="group" value="7" id="id_group_13">
+ Prayer</label>
+
+</div><div>
+    <label for="id_group_14"><input type="checkbox" name="group" value="21" id="id_group_14">
+ Protocol</label>
+
+</div><div>
+    <label for="id_group_15"><input type="checkbox" name="group" value="9" id="id_group_15">
+ Singing Band</label>
+
+</div><div>
+    <label for="id_group_16"><input type="checkbox" name="group" value="6" id="id_group_16">
+ Tambourine</label>
+
+</div><div>
+    <label for="id_group_17"><input type="checkbox" name="group" value="5" id="id_group_17">
+ Ushers</label>
+
+</div><div>
+    <label for="id_group_18"><input type="checkbox" name="group" value="22" id="id_group_18">
+ Welfare</label>
+
+</div><div>
+    <label for="id_group_19"><input type="checkbox" name="group" value="2" id="id_group_19">
+ Women&#x27;s Fellowship</label>
+
+</div><div>
+    <label for="id_group_20"><input type="checkbox" name="group" value="14" id="id_group_20">
+ Worker</label>
+
+</div><div>
+    <label for="id_group_21"><input type="checkbox" name="group" value="11" id="id_group_21">
+ Youth Ministry</label>
+
+</div>
+</div>
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="group">Tick all</button>
+        <button class="btn secondary" type="button" data-none="group">Clear</button>
+    </details>
+    
+    <details class="picker" open>
+        <summary>Columns to show <span class="muted small" data-count="columns"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">Tick a column to add it, untick to remove it.</legend>
+            <div id="id_columns"><div>
+    <label for="id_columns_0"><input type="checkbox" name="columns" value="id" id="id_columns_0">
+ Member ID</label>
+
+</div><div>
+    <label for="id_columns_1"><input type="checkbox" name="columns" value="surname" id="id_columns_1" checked>
+ Surname</label>
+
+</div><div>
+    <label for="id_columns_2"><input type="checkbox" name="columns" value="names" id="id_columns_2" checked>
+ Other names</label>
+
+</div><div>
+    <label for="id_columns_3"><input type="checkbox" name="columns" value="phone" id="id_columns_3" checked>
+ Phone number</label>
+
+</div><div>
+    <label for="id_columns_4"><input type="checkbox" name="columns" value="emergency" id="id_columns_4" checked>
+ Emergency contact</label>
+
+</div><div>
+    <label for="id_columns_5"><input type="checkbox" name="columns" value="kin" id="id_columns_5" checked>
+ Next of kin</label>
+
+</div><div>
+    <label for="id_columns_6"><input type="checkbox" name="columns" value="came" id="id_columns_6">
+ Came</label>
+
+</div><div>
+    <label for="id_columns_7"><input type="checkbox" name="columns" value="times" id="id_columns_7">
+ Times came</label>
+
+</div><div>
+    <label for="id_columns_8"><input type="checkbox" name="columns" value="missed" id="id_columns_8">
+ Times missed</label>
+
+</div><div>
+    <label for="id_columns_9"><input type="checkbox" name="columns" value="held" id="id_columns_9">
+ Services held</label>
+
+</div><div>
+    <label for="id_columns_10"><input type="checkbox" name="columns" value="rate" id="id_columns_10">
+ Attendance %</label>
+
+</div><div>
+    <label for="id_columns_11"><input type="checkbox" name="columns" value="often" id="id_columns_11">
+ How often</label>
+
+</div><div>
+    <label for="id_columns_12"><input type="checkbox" name="columns" value="last" id="id_columns_12" checked>
+ Last seen</label>
+
+</div><div>
+    <label for="id_columns_13"><input type="checkbox" name="columns" value="away" id="id_columns_13" checked>
+ Away for</label>
+
+</div><div>
+    <label for="id_columns_14"><input type="checkbox" name="columns" value="row" id="id_columns_14" checked>
+ Missed in a row</label>
+
+</div><div>
+    <label for="id_columns_15"><input type="checkbox" name="columns" value="checkins" id="id_columns_15">
+ Check-in times</label>
+
+</div><div>
+    <label for="id_columns_16"><input type="checkbox" name="columns" value="usual" id="id_columns_16">
+ Usual arrival</label>
+
+</div><div>
+    <label for="id_columns_17"><input type="checkbox" name="columns" value="years" id="id_columns_17">
+ Years attended</label>
+
+</div><div>
+    <label for="id_columns_18"><input type="checkbox" name="columns" value="gender" id="id_columns_18">
+ Gender</label>
+
+</div><div>
+    <label for="id_columns_19"><input type="checkbox" name="columns" value="age" id="id_columns_19">
+ Age</label>
+
+</div><div>
+    <label for="id_columns_20"><input type="checkbox" name="columns" value="born" id="id_columns_20">
+ Date of birth</label>
+
+</div><div>
+    <label for="id_columns_21"><input type="checkbox" name="columns" value="marital" id="id_columns_21">
+ Marital status</label>
+
+</div><div>
+    <label for="id_columns_22"><input type="checkbox" name="columns" value="branch" id="id_columns_22" checked>
+ Church branch</label>
+
+</div><div>
+    <label for="id_columns_23"><input type="checkbox" name="columns" value="groups" id="id_columns_23">
+ Church groups</label>
+
+</div><div>
+    <label for="id_columns_24"><input type="checkbox" name="columns" value="position" id="id_columns_24">
+ Position held</label>
+
+</div><div>
+    <label for="id_columns_25"><input type="checkbox" name="columns" value="occupation" id="id_columns_25">
+ Occupation</label>
+
+</div><div>
+    <label for="id_columns_26"><input type="checkbox" name="columns" value="hometown" id="id_columns_26">
+ Hometown</label>
+
+</div><div>
+    <label for="id_columns_27"><input type="checkbox" name="columns" value="lives" id="id_columns_27">
+ Lives in</label>
+
+</div><div>
+    <label for="id_columns_28"><input type="checkbox" name="columns" value="address" id="id_columns_28">
+ Address</label>
+
+</div><div>
+    <label for="id_columns_29"><input type="checkbox" name="columns" value="joined" id="id_columns_29">
+ Joined church</label>
+
+</div><div>
+    <label for="id_columns_30"><input type="checkbox" name="columns" value="baptised" id="id_columns_30">
+ Baptised</label>
+
+</div><div>
+    <label for="id_columns_31"><input type="checkbox" name="columns" value="baptised_here" id="id_columns_31">
+ Baptised at GCOP</label>
+
+</div><div>
+    <label for="id_columns_32"><input type="checkbox" name="columns" value="welfare" id="id_columns_32">
+ Welfare card no.</label>
+
+</div><div>
+    <label for="id_columns_33"><input type="checkbox" name="columns" value="tithe" id="id_columns_33">
+ Tithe card no.</label>
+
+</div><div>
+    <label for="id_columns_34"><input type="checkbox" name="columns" value="registered" id="id_columns_34">
+ Registered on</label>
+
+</div>
+</div>
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="columns">Tick all</button>
+        <button class="btn secondary" type="button" data-none="columns">Clear</button>
+    </details>
+    
+    
+</form>
+<section id="preview" class="card" aria-live="polite">
+    
+    <div class="page-head">
+        <div><h2>Preview: 3 members</h2><p class="muted">Dates: All time · Not seen for: 4 weeks or more</p>
+            <p>On these dates: <strong>13</strong> service days, <strong>12</strong> came, <strong>0</strong> did not.</p></div>
+        <div class="actions">
+            <button class="btn" form="list-form" name="download" value="pdf">Download PDF</button>
+            <button class="btn" form="list-form" name="download" value="xlsx">Download Excel</button>
+        </div>
+    </div>
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">No.</th><th scope="col">Surname</th><th scope="col">Other names</th><th scope="col">Phone number</th><th scope="col">Emergency contact</th><th scope="col">Next of kin</th><th scope="col">Last seen</th><th scope="col">Away for</th><th scope="col">Missed in a row</th><th scope="col">Church branch</th></tr></thead>
+        <tbody><tr><td>1</td><td>Demo</td><td>Efua</td><td>020 000 0009</td><td>020 000 0109</td><td>Yaa Demo</td><td>18 Oct 2026</td><td>2 months</td><td>11</td><td>Mercy Temple</td></tr><tr><td>2</td><td>Demo</td><td>Kwame</td><td>020 000 0006</td><td>020 000 0106</td><td>Efua Demo</td><td>8 Nov 2026</td><td>7 weeks</td><td>8</td><td>Mercy Temple</td></tr><tr><td>3</td><td>Demo</td><td>Esi</td><td>020 000 0003</td><td>020 000 0103</td><td>Kwame Demo</td><td>22 Nov 2026</td><td>5 weeks</td><td>6</td><td>Mercy Temple</td></tr></tbody>
+    </table></div>
+    
+    
+</section>
+
+</main>
+
+
+
+
+
+</body>
+</html>

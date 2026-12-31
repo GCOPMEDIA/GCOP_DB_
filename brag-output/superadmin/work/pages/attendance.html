@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Attendance · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/" aria-current="page">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="">
+    
+    
+<div class="page-head">
+    <div><h1>Attendance today</h1><p class="muted">Wednesday 30 December 2026</p></div>
+    <a class="btn secondary" href="/print-attendance/">Download PDF</a>
+</div>
+
+<section class="stats" aria-label="Summary">
+    <div class="stat"><strong>5</strong>Checked in</div>
+    <div class="stat"><strong>2</strong>Male</div>
+    <div class="stat"><strong>3</strong>Female</div>
+</section>
+<section class="card"><div class="table-wrap"><table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Time</th></tr></thead>
+    <tbody><tr><td>Sample Ama</td><td>9:06 AM</td></tr><tr><td>Example Kofi</td><td>9:07 AM</td></tr><tr><td>Sample Yaw</td><td>9:09 AM</td></tr><tr><td>Example Abena</td><td>9:10 AM</td></tr><tr><td>Sample Akua</td><td>9:12 AM</td></tr></tbody>
+</table></div></section>
+
+
+</main>
+
+
+
+</body>
+</html>

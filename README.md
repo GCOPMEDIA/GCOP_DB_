@@ -51,8 +51,16 @@ The GCOP Membership Management System is a Django-based application designed to 
 
 - Use QR codes to scan and log attendance.
 - Maintain attendance records in the database.
+- Click a person in the **Attendance list** to see each year they came, then the months, weeks and check-in times.
 
-### 8. **Customizable Forms**
+### 8. **Deceased Members and Relatives**
+
+- Mark a member or a relative as deceased on the member's **Edit** page. The date of death is optional.
+- Deceased members are left out of the member counts, member list, attendance list, missing photos and ID cards to print. Their card is refused when scanned.
+- They are listed under **Deceased members** (a button on the **Member list** page), can still be found with **Find member**, and keep their full record and attendance history.
+- The dashboard shows the share of members who are living and deceased.
+
+### 9. **Customizable Forms**
 
 - All forms are built using Django's `forms.Form` and `forms.ModelForm` for easy customization and validation.
 
@@ -126,7 +134,7 @@ GCOP_DB_
 │   ├── views.py          # Handles application logic
 │   ├── urls.py           # URL routing for the app
 │   ├── templates/        # HTML templates for the frontend
-│   ├── static/           # Static files (CSS, JS, images)
+│   ├── staticfiles/           # Static files (CSS, JS, images)
 │   └── __init__.py       # App initialization
 ├── manage.py             # Django management script
 ├── requirements.txt      # Python dependencies

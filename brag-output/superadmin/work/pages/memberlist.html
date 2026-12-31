@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Member list · GCOP Members</title>
+    <link rel="icon" href="/staticfiles/images/logo.png">
+    
+    <link rel="stylesheet" href="/staticfiles/css/app.css">
+    
+</head>
+<body>
+
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-row">
+            <a class="brand" href="/dashboard/" aria-label="GCOP Members dashboard">
+                <img src="/staticfiles/images/logo.png" alt=""><span>GCOP Members</span>
+            </a>
+            <div class="account">
+                <button class="theme-toggle" type="button" aria-label="Dark mode" title="Switch light or dark mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+                <span class="who muted small">Sample Admin</span>
+                <a href="/admin/">Admin</a>
+                <form method="post" action="/logout/"><input type="hidden" name="x"><button class="btn secondary">Log out</button></form>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main">
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/user_form">Register member</a>
+            <a href="/search_member/">Find member</a>
+            <a href="/member-list/" aria-current="page">Member list</a>
+            <a href="/members-without-images/">Missing photos</a>
+            <a href="/to-print/">To print</a>
+            <a href="/save_qr/">Scan QR</a>
+            <a href="/attendance-today/">Attendance</a>
+            <a href="/attendance-list/">Attendance list</a>
+            
+        </nav>
+    </header>
+
+<main id="content" class="">
+    
+    
+<div><h1>Member list</h1><p class="muted">Choose who to include and what to show, then download the list.</p></div>
+
+<form id="list-form" class="card" method="get">
+    <div class="fields three">
+        
+<div class="field">
+    <label for="id_gender">Gender <span class="optional">(optional)</span></label>
+    <select name="gender" id="id_gender">
+  <option value="" selected>Everyone</option>
+
+  <option value="male">Male</option>
+
+  <option value="female">Female</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_marital">Marital status <span class="optional">(optional)</span></label>
+    <select name="marital" id="id_marital">
+  <option value="" selected>Any</option>
+
+  <option value="single">Single</option>
+
+  <option value="married">Married</option>
+
+  <option value="divorced">Divorced</option>
+
+  <option value="widowed">Widowed</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_baptised">Baptised <span class="optional">(optional)</span></label>
+    <select name="baptised" id="id_baptised">
+  <option value="" selected>Any</option>
+
+  <option value="yes">Baptised</option>
+
+  <option value="no">Not baptised</option>
+
+</select>
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_age_from">Age from <span class="optional">(optional)</span></label>
+    <input type="number" name="age_from" min="0" max="130" id="id_age_from">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_age_to">Age to <span class="optional">(optional)</span></label>
+    <input type="number" name="age_to" min="0" max="130" id="id_age_to">
+    
+    
+</div>
+
+
+<div class="field">
+    <label for="id_sort">Sort by <span class="optional">(optional)</span></label>
+    <select name="sort" id="id_sort">
+  <option value="name" selected>Surname</option>
+
+  <option value="branch">Church branch, then surname</option>
+
+  <option value="oldest">Oldest first</option>
+
+  <option value="youngest">Youngest first</option>
+
+  <option value="newest">Newest registration first</option>
+
+</select>
+    
+    
+</div>
+
+
+    </div>
+    
+    
+    <details class="picker">
+        <summary>Church branch <span class="muted small" data-count="branch"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">Tick none to include everyone.</legend>
+            <div id="id_branch"><div>
+    <label for="id_branch_0"><input type="checkbox" name="branch" value="1" id="id_branch_0">
+ Mercy Temple</label>
+
+</div><div>
+    <label for="id_branch_1"><input type="checkbox" name="branch" value="2" id="id_branch_1">
+ Shalom Temple</label>
+
+</div><div>
+    <label for="id_branch_2"><input type="checkbox" name="branch" value="none" id="id_branch_2">
+ No branch recorded</label>
+
+</div>
+</div>
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="branch">Tick all</button>
+        <button class="btn secondary" type="button" data-none="branch">Clear</button>
+    </details>
+    
+    <details class="picker">
+        <summary>Church groups <span class="muted small" data-count="group"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">Tick none to include everyone. Ticking several lists people in any of them.</legend>
+            <div id="id_group"><div>
+    <label for="id_group_0"><input type="checkbox" name="group" value="4" id="id_group_0">
+ Band</label>
+
+</div><div>
+    <label for="id_group_1"><input type="checkbox" name="group" value="8" id="id_group_1">
+ Children Ministry</label>
+
+</div><div>
+    <label for="id_group_2"><input type="checkbox" name="group" value="3" id="id_group_2">
+ Church Choir</label>
+
+</div><div>
+    <label for="id_group_3"><input type="checkbox" name="group" value="17" id="id_group_3">
+ Church Committee</label>
+
+</div><div>
+    <label for="id_group_4"><input type="checkbox" name="group" value="12" id="id_group_4">
+ Clergy</label>
+
+</div><div>
+    <label for="id_group_5"><input type="checkbox" name="group" value="13" id="id_group_5">
+ Elder</label>
+
+</div><div>
+    <label for="id_group_6"><input type="checkbox" name="group" value="20" id="id_group_6">
+ Good Samaritan</label>
+
+</div><div>
+    <label for="id_group_7"><input type="checkbox" name="group" value="19" id="id_group_7">
+ Harvest Committee</label>
+
+</div><div>
+    <label for="id_group_8"><input type="checkbox" name="group" value="1" id="id_group_8">
+ Lyric Group</label>
+
+</div><div>
+    <label for="id_group_9"><input type="checkbox" name="group" value="15" id="id_group_9">
+ Media</label>
+
+</div><div>
+    <label for="id_group_10"><input type="checkbox" name="group" value="16" id="id_group_10">
+ Men&#x27;s Fellowship</label>
+
+</div><div>
+    <label for="id_group_11"><input type="checkbox" name="group" value="10" id="id_group_11">
+ Mercy Ladies</label>
+
+</div><div>
+    <label for="id_group_12"><input type="checkbox" name="group" value="18" id="id_group_12">
+ Peace Group</label>
+
+</div><div>
+    <label for="id_group_13"><input type="checkbox" name="group" value="7" id="id_group_13">
+ Prayer</label>
+
+</div><div>
+    <label for="id_group_14"><input type="checkbox" name="group" value="21" id="id_group_14">
+ Protocol</label>
+
+</div><div>
+    <label for="id_group_15"><input type="checkbox" name="group" value="9" id="id_group_15">
+ Singing Band</label>
+
+</div><div>
+    <label for="id_group_16"><input type="checkbox" name="group" value="6" id="id_group_16">
+ Tambourine</label>
+
+</div><div>
+    <label for="id_group_17"><input type="checkbox" name="group" value="5" id="id_group_17">
+ Ushers</label>
+
+</div><div>
+    <label for="id_group_18"><input type="checkbox" name="group" value="22" id="id_group_18">
+ Welfare</label>
+
+</div><div>
+    <label for="id_group_19"><input type="checkbox" name="group" value="2" id="id_group_19">
+ Women&#x27;s Fellowship</label>
+
+</div><div>
+    <label for="id_group_20"><input type="checkbox" name="group" value="14" id="id_group_20">
+ Worker</label>
+
+</div><div>
+    <label for="id_group_21"><input type="checkbox" name="group" value="11" id="id_group_21">
+ Youth Ministry</label>
+
+</div>
+</div>
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="group">Tick all</button>
+        <button class="btn secondary" type="button" data-none="group">Clear</button>
+    </details>
+    
+    <details class="picker" open>
+        <summary>Columns to show <span class="muted small" data-count="columns"></span></summary>
+        <fieldset class="choices"><legend class="help muted small">Tick a column to add it, untick to remove it.</legend>
+            <div id="id_columns"><div>
+    <label for="id_columns_0"><input type="checkbox" name="columns" value="id" id="id_columns_0">
+ Member ID</label>
+
+</div><div>
+    <label for="id_columns_1"><input type="checkbox" name="columns" value="surname" id="id_columns_1" checked>
+ Surname</label>
+
+</div><div>
+    <label for="id_columns_2"><input type="checkbox" name="columns" value="names" id="id_columns_2" checked>
+ Other names</label>
+
+</div><div>
+    <label for="id_columns_3"><input type="checkbox" name="columns" value="gender" id="id_columns_3" checked>
+ Gender</label>
+
+</div><div>
+    <label for="id_columns_4"><input type="checkbox" name="columns" value="age" id="id_columns_4">
+ Age</label>
+
+</div><div>
+    <label for="id_columns_5"><input type="checkbox" name="columns" value="born" id="id_columns_5">
+ Date of birth</label>
+
+</div><div>
+    <label for="id_columns_6"><input type="checkbox" name="columns" value="phone" id="id_columns_6" checked>
+ Phone number</label>
+
+</div><div>
+    <label for="id_columns_7"><input type="checkbox" name="columns" value="emergency" id="id_columns_7">
+ Emergency contact</label>
+
+</div><div>
+    <label for="id_columns_8"><input type="checkbox" name="columns" value="marital" id="id_columns_8">
+ Marital status</label>
+
+</div><div>
+    <label for="id_columns_9"><input type="checkbox" name="columns" value="branch" id="id_columns_9" checked>
+ Church branch</label>
+
+</div><div>
+    <label for="id_columns_10"><input type="checkbox" name="columns" value="groups" id="id_columns_10" checked>
+ Church groups</label>
+
+</div><div>
+    <label for="id_columns_11"><input type="checkbox" name="columns" value="position" id="id_columns_11">
+ Position held</label>
+
+</div><div>
+    <label for="id_columns_12"><input type="checkbox" name="columns" value="occupation" id="id_columns_12">
+ Occupation</label>
+
+</div><div>
+    <label for="id_columns_13"><input type="checkbox" name="columns" value="hometown" id="id_columns_13">
+ Hometown</label>
+
+</div><div>
+    <label for="id_columns_14"><input type="checkbox" name="columns" value="lives" id="id_columns_14">
+ Lives in</label>
+
+</div><div>
+    <label for="id_columns_15"><input type="checkbox" name="columns" value="address" id="id_columns_15">
+ Address</label>
+
+</div><div>
+    <label for="id_columns_16"><input type="checkbox" name="columns" value="joined" id="id_columns_16">
+ Joined church</label>
+
+</div><div>
+    <label for="id_columns_17"><input type="checkbox" name="columns" value="baptised" id="id_columns_17">
+ Baptised</label>
+
+</div><div>
+    <label for="id_columns_18"><input type="checkbox" name="columns" value="baptised_here" id="id_columns_18">
+ Baptised at GCOP</label>
+
+</div><div>
+    <label for="id_columns_19"><input type="checkbox" name="columns" value="kin" id="id_columns_19">
+ Next of kin</label>
+
+</div><div>
+    <label for="id_columns_20"><input type="checkbox" name="columns" value="welfare" id="id_columns_20">
+ Welfare card no.</label>
+
+</div><div>
+    <label for="id_columns_21"><input type="checkbox" name="columns" value="tithe" id="id_columns_21">
+ Tithe card no.</label>
+
+</div><div>
+    <label for="id_columns_22"><input type="checkbox" name="columns" value="registered" id="id_columns_22">
+ Registered on</label>
+
+</div>
+</div>
+        </fieldset>
+        <button class="btn secondary" type="button" data-all="columns">Tick all</button>
+        <button class="btn secondary" type="button" data-none="columns">Clear</button>
+    </details>
+    
+    
+</form>
+<section id="preview" class="card" aria-live="polite">
+    
+    <div class="page-head">
+        <div><h2>Preview: 12 members</h2><p class="muted">All members</p>
+            </div>
+        <div class="actions">
+            <button class="btn" form="list-form" name="download" value="pdf">Download PDF</button>
+            <button class="btn" form="list-form" name="download" value="xlsx">Download Excel</button>
+        </div>
+    </div>
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">No.</th><th scope="col">Surname</th><th scope="col">Other names</th><th scope="col">Gender</th><th scope="col">Phone number</th><th scope="col">Church branch</th><th scope="col">Church groups</th></tr></thead>
+        <tbody><tr><td>1</td><td>Demo</td><td>Efua</td><td>Female</td><td>020 000 0009</td><td>Mercy Temple</td><td>Youth Ministry</td></tr><tr><td>2</td><td>Demo</td><td>Esi</td><td>Female</td><td>020 000 0003</td><td>Mercy Temple</td><td>Youth Ministry</td></tr><tr><td>3</td><td>Demo</td><td>Kwame</td><td>Male</td><td>020 000 0006</td><td>Mercy Temple</td><td>Youth Ministry</td></tr><tr><td>4</td><td>Demo</td><td>Yaa</td><td>Male</td><td>020 000 0012</td><td>Mercy Temple</td><td>Youth Ministry</td></tr><tr><td>5</td><td>Example</td><td>Abena</td><td>Female</td><td>020 000 0005</td><td>Mercy Temple</td><td>Ushers</td></tr><tr><td>6</td><td>Example</td><td>Adjoa</td><td>Female</td><td>020 000 0011</td><td>Mercy Temple</td><td>Ushers</td></tr><tr><td>7</td><td>Example</td><td>Kofi</td><td>Male</td><td>020 000 0002</td><td>Mercy Temple</td><td>Ushers</td></tr><tr><td>8</td><td>Example</td><td>Kojo</td><td>Male</td><td>020 000 0008</td><td>Mercy Temple</td><td>Ushers</td></tr><tr><td>9</td><td>Sample</td><td>Akua</td><td>Female</td><td>020 000 0007</td><td>Mercy Temple</td><td>Church Choir</td></tr><tr><td>10</td><td>Sample</td><td>Ama</td><td>Female</td><td>020 000 0001</td><td>Mercy Temple</td><td>Church Choir</td></tr><tr><td>11</td><td>Sample</td><td>Kwesi</td><td>Male</td><td>020 000 0010</td><td>Mercy Temple</td><td>Church Choir</td></tr><tr><td>12</td><td>Sample</td><td>Yaw</td><td>Male</td><td>020 000 0004</td><td>Mercy Temple</td><td>Church Choir</td></tr></tbody>
+    </table></div>
+    
+    
+</section>
+
+</main>
+
+
+
+
+
+</body>
+</html>

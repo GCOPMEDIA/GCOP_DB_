@@ -2,3 +2,6 @@
 venv
 venv/bin/activate
 *.pyc
+.env.local
+.env
+credentials.json
