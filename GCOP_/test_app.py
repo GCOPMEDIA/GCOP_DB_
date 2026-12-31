@@ -513,6 +513,30 @@ class PageTests(Data, TestCase):
         super().setUp()
         self.boss = self.user("boss", is_superuser=True)
 
+    def test_visits_are_noted(self):
+        kofi = self.user("kofi", REGISTRANTS)
+        with self.assertLogs("gcop.visits", "INFO") as noted:
+            for _ in range(3):
+                kofi.get("/dashboard/")
+            kofi.get("/member-list/")
+            kofi.get("/still-here")
+            self.client.get("/", headers={"User-Agent": "GCOP-Launcher"})
+            kofi.post(reverse("logout"))
+            self.client.post("/", {"username": "kofi", "password": "wrong-pass"})
+            self.client.post("/", {"username": "kofi", "password": "right-pass"})
+            boss = self.user("chief", is_staff=True, is_superuser=True)
+            boss.get(f"/print_preview/{self.member.pk}")
+            boss.get("/users_search_view/Secretname/none/none")
+            boss.get("/search_member/?f_name=Secretname&l_name=&phone_num=")
+            boss.get("/member-list/?columns=surname&download=xlsx")
+            boss.get("/admin/")
+        notes = [re.sub(r" \[.*", "", r.getMessage()) for r in noted.records]
+        self.assertEqual(notes, [
+            *["kofi (kofi) opened Dashboard"] * 3, "kofi (kofi) opened Member list - NOT ALLOWED",
+            "kofi (kofi) logged out", "Someone not logged in tried to log in - wrong name or password", "kofi (kofi) logged in",
+            f"chief (chief) opened Member details, member {self.member.pk}", "chief (chief) opened Users search view",
+            "chief (chief) opened Find member", "chief (chief) opened Member list, xlsx file", "chief (chief) opened Admin: Index"])
+
     def test_superusers_see_who_is_online(self):
         online._seen.clear()
         ann = self.user("ann", DETAILS)

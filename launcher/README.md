@@ -11,7 +11,9 @@ Runs the app on the central PC. Other people only need a browser and the link.
 
 Click **Restart** if the app misbehaves or after its code was updated. It takes about half a minute, nobody is logged out, and the public link stays the same.
 
-Every button is also in the menus at the top. Shortcuts: **Ctrl+O** opens the app, **Ctrl+R** restarts it, **Ctrl+L** copies the link and **Ctrl+B** makes a backup. The window follows the light, dark or contrast theme and the text size set in Windows.
+Click **View logs** to see who opened which page, what the launcher did, problems in the app, the public link and the backups. It updates by itself. **Save a copy…** puts everything in one text file to send to the technical person. Logs can contain members' names, so share them with care.
+
+Every button is also in the menus at the top. Shortcuts: **Ctrl+O** opens the app, **Ctrl+R** restarts it, **Ctrl+L** copies the link, **Ctrl+G** shows the logs and **Ctrl+B** makes a backup. The window follows the light, dark or contrast theme and the text size set in Windows.
 
 Keep the window open (minimised is fine) and the PC on. The temporary link changes each time you share.
 
@@ -38,7 +40,7 @@ venv\Scripts\python setup_local_db.py
 venv\Scripts\python launcher\install.py
 ```
 
-Put `cloudflared.exe` in `%LOCALAPPDATA%\GCOP`. Logs are in `%LOCALAPPDATA%\GCOP\logs`.
+Put `cloudflared.exe` in `%LOCALAPPDATA%\GCOP`. Logs are in `%LOCALAPPDATA%\GCOP\logs`. They are kept when the app restarts: about 1 MB of each, plus three older files.
 
 After updating the code, click **Restart**. If the launcher says the database needs an update, run `venv\Scripts\python manage.py migrate`, then click **Start**. Changes to the launcher itself need it closed and opened again.
 

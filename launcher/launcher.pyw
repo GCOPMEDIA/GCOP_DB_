@@ -1,5 +1,6 @@
 """The window people see. Double-click the desktop icon to open it."""
 import ctypes
+import os
 import queue
 import sys
 import threading
@@ -14,6 +15,7 @@ from tkinter import filedialog, ttk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import backup
 import common
+import logs
 from engine import Engine
 
 TITLE = "GCOP Membership System"
@@ -65,6 +67,9 @@ class Window:
         self.backup_note = ""
         self.busy = ""
         self.look = None
+        self.noted = {}
+        self.logs = None
+        root.report_callback_exception = self.unexpected
 
         root.title(TITLE)
         icon = common.DATA / "gcop.ico"
@@ -107,8 +112,9 @@ class Window:
         self.save = ttk.Button(extra, text="Back up now", command=self.start_backup)
         self.folder = ttk.Button(extra, text="Second backup folder…", command=self.choose_folder)
         self.address = ttk.Button(extra, text="Web address…", command=self.choose_domain)
+        self.view = ttk.Button(extra, text="View logs", command=self.view_logs)
         for row in ((self.open, self.share, self.copy, self.again, self.power),
-                    (self.save, self.folder, self.address)):
+                    (self.save, self.folder, self.address, self.view)):
             for button in row:
                 button.pack(side="left", expand=True, fill="x", padx=3, pady=4)
 
@@ -117,7 +123,7 @@ class Window:
         bar = tk.Menu(root)
         for title, items in (
                 ("App", ((self.open, "Ctrl+O", "<Control-o>"), (self.again, "Ctrl+R", "<Control-r>"),
-                         (self.power, "", ""))),
+                         (self.power, "", ""), (self.view, "Ctrl+G", "<Control-g>"))),
                 ("Sharing", ((self.share, "", ""), (self.copy, "Ctrl+L", "<Control-l>"),
                              (self.address, "", ""))),
                 ("Backup", ((self.save, "Ctrl+B", "<Control-b>"), (self.folder, "", "")))):
@@ -187,6 +193,9 @@ class Window:
                 pass
         elif isinstance(widget, tk.Label):
             widget.configure(bg=c["back"], fg=c[getattr(widget, "colour", "text")])
+        elif isinstance(widget, tk.Text):
+            widget.configure(bg=c["field"], fg=c["text"], selectbackground=c["main"], selectforeground=c["main_text"],
+                             highlightbackground=c["line"], highlightcolor=c["link"])
         elif isinstance(widget, tk.Frame):
             widget.configure(bg=c["back"])
         for child in widget.winfo_children():
@@ -203,11 +212,14 @@ class Window:
         form.bind("<Escape>", lambda event: form.destroy())
         return form
 
-    def present(self, form, first):
+    def present(self, form, first, wait=True):
         self.paint(form)
-        form.geometry(f"+{max(0, self.root.winfo_rootx() + 40)}+{max(0, self.root.winfo_rooty() + 40)}")
+        # Beside the main window, but never past the bottom of the screen (90 is the title bar and taskbar)
+        lowest = form.winfo_screenheight() - form.winfo_reqheight() - 90
+        form.geometry(f"+{max(0, self.root.winfo_rootx() + 40)}+{max(0, min(self.root.winfo_rooty() + 40, lowest))}")
         form.deiconify()
-        form.grab_set()
+        if wait:
+            form.grab_set()  # the main window waits until this one is closed
         first.focus()
 
     def ask(self, question, details, action):
@@ -242,11 +254,16 @@ class Window:
                 (action or self.engine.watch)()
             except Exception as exc:
                 self.engine.app = ("bad", f"Unexpected problem: {exc}")
+                logs.activity.exception("Unexpected problem")
             if action and self.jobs.empty():
                 self.busy = ""
 
     def refresh(self):
         engine = self.engine
+        for name, status in (("Database", engine.database), ("App", engine.app), ("Public link", engine.share)):
+            if self.noted.get(name) != status:
+                self.noted[name] = status
+                logs.activity.info("%s: %s", name, status[1])
         self.show("Database", *engine.database)
         self.show("App", *engine.app)
         self.show("Online now", *self.online_status())
@@ -299,6 +316,93 @@ class Window:
             note = "Only on this PC: choose a second folder"
         text = f"{last:%d %b %Y, %H:%M}" + (f". {note}" if note else "")
         return ("bad" if late or note.startswith("The backup") else "busy" if note else "ok"), text
+
+    # ---- logs
+    def unexpected(self, *problem):
+        """There is no console, so a problem in a button would otherwise vanish."""
+        logs.activity.error("Unexpected problem", exc_info=problem)
+
+    def view_logs(self):
+        if self.logs and self.logs.winfo_exists():
+            self.logs.deiconify()
+            self.logs.lift()
+            self.logs.focus()
+            return
+        form = self.logs = self.dialog("GCOP logs")
+        form.transient("")  # an ordinary window, so it can be made larger
+        form.resizable(True, True)
+        kinds = tk.Frame(form)
+        kinds.pack(fill="x")
+        about = self.text(form, "", 11, "quiet")
+        about.pack(fill="x", pady=(10, 6))
+        # The bottom row first, so a small window never hides the buttons
+        bottom = tk.Frame(form)
+        bottom.pack(side="bottom", fill="x", pady=(12, 0))
+        note = self.text(form, "Logs can contain members' names and phone numbers. Share a copy only with someone you trust.",
+                         10, "quiet", wraplength="520p")
+        note.pack(side="bottom", fill="x", pady=(8, 0))
+        middle = tk.Frame(form)
+        middle.pack(fill="both", expand=True)
+        box = tk.Text(middle, width=100, height=22, wrap="word", font=("Consolas", 10), padx=10, pady=8,
+                      relief="flat", highlightthickness=1, state="disabled")
+        bar = ttk.Scrollbar(middle, command=box.yview)
+        box.config(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        box.pack(side="left", fill="both", expand=True)
+        box.bind("<Button-1>", lambda event: box.focus_set())  # so Ctrl+C copies the selected text
+        now = {"kind": logs.KINDS[0], "text": None}
+        buttons = {}
+
+        def fill():
+            try:
+                text = logs.newest(now["kind"][1]) or "Nothing here yet."
+            except OSError as exc:
+                text = f"This log could not be read: {exc}"
+            if text != now["text"]:
+                at_end = now["text"] is None or box.yview()[1] >= 0.999
+                place = box.yview()[0]
+                now["text"] = text
+                box.config(state="normal")
+                box.delete("1.0", "end")
+                box.insert("1.0", text)
+                box.config(state="disabled")
+                box.yview_moveto(1 if at_end else place)
+
+        def choose(kind):
+            now.update(kind=kind, text=None)
+            about.config(text=f"{kind[0]}: {kind[2]} Newest at the bottom.")
+            for name, button in buttons.items():
+                button.config(style="Main.TButton" if name == kind[0] else "TButton")
+            fill()
+
+        def keep_fresh():
+            if form.winfo_exists():
+                if not box.tag_ranges("sel"):  # don't disturb text being copied
+                    fill()
+                form.after(2000, keep_fresh)
+
+        def save():
+            target = filedialog.asksaveasfilename(
+                parent=form, title="Save a copy of the logs", defaultextension=".txt",
+                initialfile=f"GCOP logs {datetime.now():%Y-%m-%d %H%M}.txt", filetypes=[("Text file", "*.txt")])
+            if target:
+                try:
+                    logs.save_copy(target)
+                    message, note.colour = f"Saved to {target}", "ok"
+                except OSError as exc:
+                    message, note.colour = f"▲ Not saved: {exc.strerror or exc}. Try another folder.", "bad"
+                note.config(text=message, fg=LOOKS[self.look][note.colour])
+
+        for kind in logs.KINDS:
+            buttons[kind[0]] = ttk.Button(kinds, text=kind[0], command=lambda k=kind: choose(k))
+            buttons[kind[0]].pack(side="left", padx=(0, 6))
+        ttk.Button(bottom, text="Save a copy…", style="Main.TButton", command=save).pack(side="left")
+        ttk.Button(bottom, text="Open logs folder", command=lambda: os.startfile(common.LOGS)).pack(side="left", padx=8)
+        ttk.Button(bottom, text="Close", command=form.destroy).pack(side="right")
+        choose(logs.KINDS[0])
+        self.present(form, buttons[logs.KINDS[0][0]], wait=False)
+        form.minsize(min(form.winfo_reqwidth(), 700), 360)
+        keep_fresh()
 
     # ---- buttons
     def toggle_app(self):
@@ -368,8 +472,10 @@ class Window:
             _, warning = backup.make_backup()
             chosen = common.load_config().get("second_backup_folder")
             self.backup_note = warning if chosen else ""
+            logs.activity.info("Backup made. %s", warning)
         except Exception as exc:
             self.backup_note = str(exc) if isinstance(exc, common.SetupError) else f"The backup failed: {exc}"
+            logs.activity.error("Backup: %s", self.backup_note)
         self.backing_up = False
 
     def choose_folder(self):
@@ -383,6 +489,7 @@ class Window:
                 "Close and stop the app?", "Nobody will be able to use it. "
                 "To keep it running, choose Cancel and minimise this window.", "Close and stop"):
             return
+        logs.activity.info("Launcher closed")
         self.root.destroy()  # Windows then ends the app and the link: see engine.Job
 
 
@@ -401,6 +508,8 @@ def main():
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("GCOP.Launcher")
     except OSError:
         pass
+    logs.keep(logs.activity, "activity.log")
+    logs.activity.info("Launcher opened")
     root = tk.Tk()
     Window(root)
     if "--minimised" in sys.argv:
@@ -413,6 +522,7 @@ if __name__ == "__main__":
         main()
     except Exception as exc:  # there is no console, so say it in a message box
         common.LOGS.mkdir(parents=True, exist_ok=True)
-        (common.LOGS / "launcher.log").write_text(traceback.format_exc(), encoding="utf-8")
+        with open(common.LOGS / "activity.log", "a", encoding="utf-8") as log:
+            log.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} The launcher could not open\n{traceback.format_exc()}")
         ctypes.windll.user32.MessageBoxW(
             None, f"The launcher could not open.\n\n{exc}\n\nDetails: {common.LOGS}", TITLE, 0x10)

@@ -13,8 +13,10 @@ from urllib.parse import urlparse
 import psycopg2
 
 import common
+import logs
 
 LINK = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+OURSELVES = {"User-Agent": "GCOP-Launcher"}  # so these checks are not noted as visits: see GCOP_/visits.py
 START_PROBLEMS = {
     2: "The app's settings are missing or wrong on this PC.",
     3: "The app could not reach the database.",
@@ -71,8 +73,9 @@ def check_database():
 
 
 def app_answers(timeout=5):
+    request = urllib.request.Request(common.LOCAL_URL, headers=OURSELVES)
     try:
-        with urllib.request.urlopen(common.LOCAL_URL, timeout=timeout) as page:
+        with urllib.request.urlopen(request, timeout=timeout) as page:
             return page.status == 200
     except OSError:
         return False
@@ -80,7 +83,7 @@ def app_answers(timeout=5):
 
 def domain_opens(link):
     """Does our web address really reach this app?"""
-    request = urllib.request.Request(link, headers={"User-Agent": "GCOP-Launcher"})
+    request = urllib.request.Request(link, headers=OURSELVES)
     try:
         with urllib.request.urlopen(request, timeout=8) as page:
             return page.status == 200
@@ -144,8 +147,7 @@ class Engine:
                 self.wanted = False
                 self.app = ("bad", "Another copy is already running on this PC")
                 return
-            common.LOGS.mkdir(parents=True, exist_ok=True)
-            with open(common.LOGS / "start.log", "w", encoding="utf-8") as errors:
+            with logs.open_log("start.log") as errors:
                 self.server = self._launch(
                     [common.PYTHON, common.PROJECT / "launcher" / "serve.py"],
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors)
@@ -213,6 +215,12 @@ class Engine:
                     self._check_domain()
 
     # ---- the public link
+    @staticmethod
+    def _link_messages(begins):
+        with open(common.LOGS / "link.log", "rb") as log:
+            log.seek(begins)
+            return log.read().decode("utf-8", "replace")
+
     def _tell_server(self):
         if self.server and self.server.poll() is None:
             self.server.stdin.write((urlparse(self.link).hostname or "").encode() + b"\n")
@@ -241,8 +249,6 @@ class Engine:
                 self.share = ("bad", "The sharing tool is missing on this PC")
                 return
             self.share = ("busy", "Creating the link…")
-            common.LOGS.mkdir(parents=True, exist_ok=True)
-            path = common.LOGS / "link.log"
             command = [common.CLOUDFLARED, "tunnel", "--no-autoupdate"]
             env = dict(os.environ)
             if domain:
@@ -250,12 +256,13 @@ class Engine:
                 env["TUNNEL_TOKEN"] = config.get("tunnel_key", "")
             else:
                 command += ["--url", f"http://{common.HOST}:{common.PORT}"]
-            with open(path, "w", encoding="utf-8") as log:
+            with logs.open_log("link.log") as log:
+                begins = log.tell()  # older messages must not be taken for this link
                 self.tunnel = self._launch(command, env=env, stdin=subprocess.DEVNULL,
                                            stdout=subprocess.DEVNULL, stderr=log)
             deadline = time.monotonic() + 45
             while time.monotonic() < deadline and self.tunnel.poll() is None:
-                text = path.read_text(encoding="utf-8", errors="replace")
+                text = self._link_messages(begins)
                 found = LINK.search(text)
                 if (domain or found) and "Registered tunnel connection" in text:
                     self.link = f"https://{domain}" if domain else found.group()
@@ -267,7 +274,7 @@ class Engine:
                         self.share = ("ok", "Online")
                     return
                 time.sleep(0.3)
-            refused = "token is not valid" in path.read_text(encoding="utf-8", errors="replace")
+            refused = "token is not valid" in self._link_messages(begins)
             self._close_link()
             if refused:
                 common.save_config(share_on_start=False)

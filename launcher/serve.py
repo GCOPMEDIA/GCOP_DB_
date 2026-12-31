@@ -12,6 +12,7 @@ import threading
 import time
 
 import common
+import logs
 
 NOT_READY = {"settings": 2, "database": 3, "migrations": 4}
 
@@ -65,6 +66,7 @@ def main():
     log.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
     log.setLevel(logging.WARNING)
     logging.getLogger().addHandler(log)
+    logs.keep(logging.getLogger("gcop.visits"), "visits.log")  # see GCOP_/visits.py
 
     try:
         executor = MigrationExecutor(connection)

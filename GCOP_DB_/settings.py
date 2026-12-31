@@ -75,6 +75,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "GCOP_.visits.VisitMiddleware",
     # Every page needs login unless its view is marked @login_not_required
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     # Then checks the user's groups and page ticks: see GCOP_/access.py
