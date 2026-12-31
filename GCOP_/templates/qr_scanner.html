@@ -71,7 +71,9 @@
             if (response.redirected) throw new Error("You have been logged out. Refresh the page and log in again.");
             if (!response.ok) throw new Error("The card could not be checked. Please try again.");
             const data = await response.json();
-            if (data.exists) {
+            if (data.refused) {
+                show(`${data.first_name} ${data.last_name}: ${data.message}`, "error", "bad");
+            } else if (data.exists) {
                 show(`${data.first_name} ${data.last_name}: ${data.message}`, "success", "good");
             } else {
                 show(`No member has the card number ${code}.`, "error", "bad");

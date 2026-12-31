@@ -226,6 +226,9 @@ class Member(models.Model):
     is_printed = models.BooleanField(blank=True, null=True, default=False)
     church_branch = models.ForeignKey(Branches, models.DO_NOTHING, db_column='church_branch', blank=True, null=True)
     church_id = models.CharField(blank=True,null=True,unique=True)
+    # The defaults are kept in the database too, for rows added outside the app
+    is_deceased = models.BooleanField("Deceased", default=False, db_default=False)
+    date_of_death = models.DateField("Date of death", blank=True, null=True)
 
     class Meta:
         managed = True
@@ -267,6 +270,8 @@ class Relations(models.Model):
     is_member = models.BooleanField(blank=True, null=True)
     relationship = models.CharField(max_length=255, blank=True, null=True)
     member_id = models.IntegerField(blank=True, null=True)
+    is_deceased = models.BooleanField("Deceased", default=False, db_default=False)
+    date_of_death = models.DateField("Date of death", blank=True, null=True)
 
     class Meta:
         managed = False

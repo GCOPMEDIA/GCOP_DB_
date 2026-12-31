@@ -28,10 +28,19 @@
     </div>
 </form>
 <section class="card">
-    <h2>Children</h2>
-    {% if member_children %}
-    <ul>{% for child in member_children %}<li>{{ child.f_name }} {{ child.l_name }}{% if child.phone_number %}, {{ child.phone_number }}{% endif %}</li>{% endfor %}</ul>
-    {% else %}<p class="muted">No children recorded.</p>{% endif %}
+    <h2>Relatives</h2>
+    {% if relatives %}
+    <form class="stack" method="post" novalidate>
+        {% csrf_token %}
+        {% for form in relatives %}
+        <fieldset>
+            <legend>{{ form.instance.f_name }} {{ form.instance.l_name }} <span class="muted small">{{ form.instance.relationship|default:"Relative" }}{% if form.instance.phone_number %}, {{ form.instance.phone_number }}{% endif %}</span></legend>
+            <div class="fields">{% for field in form %}{% include "_field.html" with plain=True %}{% endfor %}</div>
+        </fieldset>
+        {% endfor %}
+        <div class="actions"><button class="btn secondary" name="save_relatives" value="true">Save relatives</button></div>
+    </form>
+    {% else %}<p class="muted">No relatives recorded.</p>{% endif %}
     <h3>Add a child</h3>
     {% include "_form_errors.html" with form=child_form %}
     <form class="stack" method="post" novalidate>

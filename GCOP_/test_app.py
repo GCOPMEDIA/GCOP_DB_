@@ -491,6 +491,136 @@ class EditTests(Data, TestCase):
 
 
 @FAST
+class DeceasedTests(Data, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.boss = self.user("boss", is_staff=True, is_superuser=True)
+        self.url = f"/members/{self.member.pk}/edit/"
+        self.today = timezone.localdate()
+
+    def save(self, **changes):
+        context = self.boss.get(self.url).context
+        data = {f.html_name: "" if f.value() is None else f.value()
+                for form in (context["form"], context["form_1"]) for f in form}
+        reply = self.boss.post(self.url, {**data, "token": context["token"], "save_member": "true", **changes})
+        self.member.refresh_from_db()
+        return reply
+
+    def test_marked_on_the_edit_page(self):
+        self.assertIs(self.member.is_deceased, False)
+        self.assertEqual(self.save(is_deceased="True").status_code, 302)  # the date is optional
+        self.assertEqual((self.member.is_deceased, self.member.date_of_death), (True, None))
+        self.assertEqual(MemberChange.objects.get().changes, [["Deceased?", "No", "Yes"]])
+        self.assertContains(self.boss.get(f"/print_preview/{self.member.pk}"), "The date of death is not recorded")
+        self.save(date_of_death="2026-05-03")
+        self.assertContains(self.boss.get(f"/print_preview/{self.member.pk}"), "Died on 3 May 2026")
+        self.save(is_deceased="False", date_of_death="")  # a mistake can be undone
+        self.assertEqual((self.member.is_deceased, self.member.date_of_death), (False, None))
+
+    def test_wrong_dates_are_refused(self):
+        Member.objects.filter(pk=self.member.pk).update(date_of_birth="1950-01-01")
+        for changes, problem in (
+            ({"is_deceased": "False", "date_of_death": "2020-01-01"}, "or clear this date"),
+            ({"is_deceased": "True", "date_of_death": self.today + timedelta(days=1)}, "in the future"),
+            ({"is_deceased": "True", "date_of_death": "1949-12-31"}, "before the date of birth"),
+        ):
+            with self.subTest(problem=problem):
+                self.assertContains(self.save(**changes), problem)
+                self.assertEqual((self.member.is_deceased, self.member.date_of_death), (False, None))
+
+    def test_left_out_of_everything_but_their_own_list(self):
+        died = Member.objects.create(
+            f_name="Gonebefore", l_name="Kofi", church_branch=self.branch, church_id="GCOP-000777",
+            date_of_birth="1950-06-01", is_deceased=True, date_of_death="2020-05-31")
+        Member.objects.create(f_name="Undated", l_name="Esi", church_branch=self.branch, member_image="x",
+                              is_deceased=True)
+        Joinedgroups.objects.create(member=died, group_id=15)
+        Attendance.objects.create(member=died, scanned_at=timezone.now() - timedelta(days=7))
+        with mock.patch("cloudinary.config"):
+            for url in ("/dashboard/", "/member-list/", "/attendance-list/?when=all&columns=surname",
+                        "/members-without-images/", "/to-print/"):
+                with self.subTest(url=url):
+                    page = self.boss.get(url)
+                    self.assertEqual(page.status_code, 200)
+                    self.assertNotRegex(page.content.decode(), "Gonebefore|Undated")
+        page = self.boss.get("/dashboard/").context
+        self.assertEqual((page["members_count"], page["new_count"]), (1, 1))
+        charts = {c["title"]: {b["label"]: b["number"] for b in c["bars"]} for c in page["charts"]}
+        self.assertEqual(charts["Living and deceased members"], {"Living": 1, "Deceased": 2})
+        self.assertEqual(charts["Members by gender"], {"Female": 1})
+        self.assertNotIn("Media", charts["Largest church groups"])
+        self.assertEqual(sum(charts["Attendance by week"].values()), 1)  # what happened stays counted
+
+        self.assertContains(self.boss.get("/member-list/"), 'href="/deceased-members/"')
+        page = self.boss.get("/deceased-members/")
+        self.assertEqual([r[1] for r in page.context["rows"]], ["Gonebefore", "Undated"])  # no date: last
+        self.assertIn("69", page.context["rows"][0])  # age at death, not today's age
+        self.assertContains(page, f'href="/print_preview/{died.pk}"')
+        self.assertEqual(self.boss.get("/deceased-members/?columns=surname&search=undated").context["total"], 1)
+        for kind, start in (("pdf", b"%PDF"), ("xlsx", b"PK")):
+            reply = self.boss.get("/deceased-members/", {
+                "columns": list(member_list.DECEASED_COLUMNS), "download": kind})
+            self.assertTrue(reply.content.startswith(start))
+            self.assertIn("GCOP-deceased_All_", reply["Content-Disposition"])
+
+        self.assertContains(self.boss.get("/search_member/?f_name=Gonebefore"), "(deceased)")
+        reply = self.boss.post("/check-id", json.dumps({"id": "GCOP-000777"}), content_type="application/json")
+        self.assertTrue(reply.json()["refused"])
+        self.assertEqual(Attendance.objects.filter(member=died).count(), 1)
+        self.assertEqual(self.boss.get(f"/download-pdf/{died.pk}/").status_code, 200)
+
+    def test_deceased_list_stays_in_its_branch(self):
+        other = Branches.objects.create(branch_name="Shalom Temple")
+        for name, branch in (("Near", self.branch), ("Faraway", other)):
+            Member.objects.create(f_name=name, l_name="X", church_branch=branch, is_deceased=True)
+        page = self.user("adm", "Mercy Temple: Admin").get("/deceased-members/")
+        self.assertContains(page, "Near")
+        self.assertNotContains(page, "Faraway")
+
+    def test_relatives(self):
+        mother, child = (Relations.objects.create(f_name=n, l_name="X", relationship=r, member_id=self.member.pk)
+                         for n, r in (("Mum", "Mother"), ("Kid", "Child")))
+        stranger = Relations.objects.create(f_name="Other", l_name="X", member_id=self.member.pk + 1)
+
+        def opened():
+            """What the browser would send, with the values first shown."""
+            html = self.boss.get(self.url).content.decode()
+            data = {"save_relatives": "true"}
+            for name, value in re.findall(r'type="hidden" name="(initial-relative[^"]*)" value="([^"]*)"', html):
+                data[name] = data[name.removeprefix("initial-")] = value
+            for r in (mother, child):
+                data.setdefault(f"relative-{r.pk}-date_of_death", "")
+            self.assertEqual(data[f"initial-relative-{mother.pk}-is_deceased"], data[f"relative-{mother.pk}-is_deceased"])
+            return data
+
+        first, second = opened(), opened()
+        self.boss.post(self.url, {**first, f"relative-{mother.pk}-is_deceased": "True",
+                                  f"relative-{mother.pk}-date_of_death": "2001-02-03",
+                                  f"relative-{stranger.pk}-is_deceased": "True"})
+        self.assertEqual(MemberChange.objects.get().changes,
+                         [["Mum X: Deceased?", "No", "Yes"], ["Mum X: Date of death", "blank", "2001-02-03"]])
+        # A page opened before that does not undo it
+        self.boss.post(self.url, {**second, f"relative-{child.pk}-is_deceased": "True"})
+        for r in (mother, child, stranger):
+            r.refresh_from_db()
+        self.assertEqual((mother.is_deceased, child.is_deceased, stranger.is_deceased), (True, True, False))
+        self.assertEqual(str(mother.date_of_death), "2001-02-03")
+        reply = self.boss.post(self.url, {**opened(), f"relative-{child.pk}-is_deceased": "False",
+                                          f"relative-{child.pk}-date_of_death": "2001-02-03"})
+        self.assertContains(reply, "Relatives not saved")
+        self.assertContains(reply, "or clear this date")
+
+    def test_admin_area(self):
+        relative = Relations.objects.create(f_name="Mum", l_name="X", member_id=self.member.pk, is_deceased=True)
+        for table, row, found in (("member", self.member, 0), ("relations", relative, 1)):
+            page = self.boss.get(f"/admin/GCOP_/{table}/?is_deceased__exact=1")
+            self.assertEqual(page.context["cl"].result_count, found)
+            url = f"/admin/GCOP_/{table}/{row.pk}/change/"
+            self.assertContains(self.boss.get(url), "Date of death")
+            self.assertContains(self.boss.post(url, {"date_of_death": "2020-01-01"}), "or clear this date")
+
+
+@FAST
 class ScanTests(Data, TransactionTestCase):
     def scan(self, client, code):
         return client.post("/check-id", json.dumps({"id": code}), content_type="application/json")
@@ -512,6 +642,28 @@ class PageTests(Data, TestCase):
     def setUp(self):
         super().setUp()
         self.boss = self.user("boss", is_superuser=True)
+
+    def test_view_more_shows_every_detail(self):
+        self.assertContains(self.boss.get("/search_member/?f_name=mensah"), "View more</a>")
+        texts = {n: f"Value-{n}" for n in (
+            "f_name", "l_name", "hometown", "phone_number", "emergency_num", "occupation", "nxt_of_kin", "history",
+            "welfare_card_num", "place_of_residence", "tithe_card_num", "address", "registered_by", "church_id")}
+        Member.objects.filter(pk=self.member.pk).update(
+            **texts, date_of_birth="1990-01-02", date_joined="2008-06-23", is_deceased=True, date_of_death="2026-05-03")
+        ChurchPositions.objects.create(member=self.member, position_name="Head usher")
+        Relations.objects.create(f_name="Mum", l_name="Esi", relationship="Mother", phone_number="0555",
+                                 member_id=self.member.pk, is_deceased=True, date_of_death="2001-02-03")
+        Relations.objects.create(f_name="Stranger", l_name="X", member_id=self.member.pk + 1)
+        page = self.boss.get(f"/print_preview/{self.member.pk}")
+        for text in (*texts.values(), "Female", "Single", "Mercy Temple", "2 Jan 1990", "23 Jun 2008", "3 May 2026",
+                     "Church Choir, Ushers", "Head usher", "Mum Esi", "Mother", "0555", "Yes, 3 Feb 2001"):
+            with self.subTest(text=text):
+                self.assertContains(page, text)
+        self.assertNotContains(page, "Stranger")
+        html = page.content.decode()
+        self.assertLess(html.index("Mum Esi"), html.index("Download form"))  # everything comes before printing
+        Member.objects.filter(pk=self.member.pk).update(**{n: None for n in texts if n not in ("f_name", "l_name")})
+        self.assertContains(self.boss.get(f"/print_preview/{self.member.pk}"), "Not recorded")
 
     def test_visits_are_noted(self):
         kofi = self.user("kofi", REGISTRANTS)
@@ -651,9 +803,9 @@ class PageTests(Data, TestCase):
         self.assertEqual(found["Members by branch"], {"Mercy Temple": 1, "Shalom Temple": 1})
 
         page = self.boss.get("/dashboard/")
-        self.assertEqual([c["kind"] for c in page.context["charts"]], ["line", "column", "column", "bar", "pie", "pie"])
-        self.assertContains(page, "<svg", count=7)  # the charts and the theme button
-        self.assertContains(page, 'class="slice"', count=4)
+        self.assertEqual([c["kind"] for c in page.context["charts"]], ["line", "column", "column", "bar", "pie", "pie", "pie"])
+        self.assertContains(page, "<svg", count=8)  # the charts and the theme button
+        self.assertContains(page, 'class="slice"', count=6)
         self.assertContains(page, "Female: 1 (50%)")
 
         mine = charts(self.user("near", "Mercy Temple: Admin"))  # one branch only
@@ -751,6 +903,53 @@ class PageTests(Data, TestCase):
             reply = self.boss.get("/attendance-list/", {**everything, "download": kind})
             self.assertTrue(reply.content.startswith(start))
             self.assertIn(f"GCOP-attendance_All-time_{today}.{kind}", reply["Content-Disposition"])
+
+    def test_one_persons_attendance(self):
+        noon = timezone.make_aware(timezone.datetime(2025, 3, 2, 12))  # a Sunday
+        kofi, ama = (Member.objects.create(f_name=n, l_name="X", church_branch=self.branch,
+                                           created_at=noon - timedelta(days=900)) for n in ("Kofi", "Amaa"))
+        late = Member.objects.create(f_name="Late", l_name="X", church_branch=self.branch, is_deceased=True,
+                                     date_of_death="2025-03-05", created_at=noon - timedelta(days=900))
+        weeks = lambda n, **t: noon.replace(**t) + timedelta(weeks=n)
+        for n in (-52, 0, 1, 2, 9):
+            Attendance.objects.create(member=ama, scanned_at=weeks(n))
+        for n in (-52, 0, 2):
+            Attendance.objects.create(member=kofi, scanned_at=weeks(n, hour=9, minute=5))
+        url = f"/attendance-list/{kofi.pk}/"
+
+        page = self.boss.get(url)
+        numbers = lambda y: (y["year"], y["came"], y["held"], y["rate"])
+        self.assertEqual([numbers(y) for y in page.context["years"]], [(2025, 2, 4, 50), (2024, 1, 1, 100)])
+        self.assertEqual((page.context["total"]["came"], page.context["total"]["held"]), (3, 5))
+        self.assertEqual([(m["name"].month, m["came"], m["held"]) for m in page.context["months"]], [(5, 0, 1), (3, 2, 3)])
+        for text in ("24 Feb – 2 Mar", "Sunday, 2 Mar", "9:05 AM", "✗ Missed", "✓ Came"):
+            self.assertContains(page, text)
+        page = self.boss.get(url + "?year=2024")
+        self.assertEqual(page.context["chosen"]["year"], 2024)
+        self.assertNotContains(page, "✗ Missed")
+        for odd in ("?year=1900", "?year=x&least=-1", "?year=²", "?least=0"):
+            self.assertEqual(self.boss.get(url + odd).context["chosen"]["year"], 2025)
+        self.assertEqual(self.boss.get(url + "?least=2").context["chosen"]["held"], 2)  # as on the list
+        self.assertEqual(self.boss.get(f"/attendance-list/{late.pk}/").context["total"]["held"], 2)  # not after death
+        nobody = Member.objects.create(f_name="New", l_name="X", church_branch=self.branch)
+        self.assertContains(self.boss.get(f"/attendance-list/{nobody.pk}/"), "No attendance yet")
+
+        # The list leads there and back, and the numbers agree
+        query = "when=year&year=2025&columns=surname&columns=times&columns=missed&search=kofi"
+        page = self.boss.get(f"/attendance-list/?{query}")
+        self.assertEqual(page.context["rows"], [["1", "Kofi", "2", "2"]])
+        link = re.search(rf'href="({url}[^"]*)"', page.content.decode())[1].replace("&amp;", "&")
+        page = self.boss.get(link)
+        self.assertEqual((page.context["chosen"]["came"], page.context["chosen"]["missed"]), (2, 2))
+        self.assertEqual(page.context["back"], f"/attendance-list/?{query}")
+        self.assertContains(self.boss.get(f"/print_preview/{kofi.pk}"), f'href="{url}"')
+
+        # Only for people of the viewer's own branch
+        far = Member.objects.create(f_name="Far", l_name="X", church_branch=Branches.objects.create(branch_name="USA"))
+        viewer = self.user("view", "Mercy Temple: Attendance list only")
+        self.assertEqual(viewer.get(url).status_code, 200)
+        self.assertNotContains(viewer.get(url), "Member details")
+        self.assertEqual(viewer.get(f"/attendance-list/{far.pk}/").status_code, 404)
 
     def test_pdfs_accept_ghanaian_letters_and_emoji(self):
         Member.objects.filter(pk=self.member.pk).update(

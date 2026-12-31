@@ -32,8 +32,8 @@ def chart(kind, title, note, items):
         done = 0
         for n, b in enumerate(bars, 1):
             share = b["number"] / total
-            b |= {"color": n, "path": slice_path(done, done + share),
-                  "percent": f"{100 * share:.0f}%" if share >= 0.01 else "under 1%"}
+            b |= {"color": n, "path": slice_path(done, done + share) if share else "",
+                  "percent": f"{100 * share:.0f}%" if share >= 0.01 or not share else "under 1%"}
             done += share
     elif kind == "bar":
         found["height"] = 28 * len(bars)
@@ -98,7 +98,14 @@ def attendance_chart(scans, today):
         (f"{w.day} {w:%b}", counts[w], f"Week of {w.day} {w:%B %Y}") for w in weeks])
 
 
-def member_charts(members, today):
+def deceased_chart(members):
+    counts = Counter(members.values_list("is_deceased", flat=True))
+    return chart("pie", "Living and deceased members", "Share of everyone ever registered.", [
+        (label, counts[value], label) for label, value in (("Living", False), ("Deceased", True))])
+
+
+def member_charts(everyone, today):
+    members = everyone.filter(is_deceased=False)
     first = today.replace(day=1)
     months = [first - relativedelta(months=n) for n in range(MONTHS - 1, -1, -1)]
     joined, ages, genders, branches = Counter(), Counter(), Counter(), Counter()
@@ -120,6 +127,7 @@ def member_charts(members, today):
         chart("column", "Members by age", "Age in years.", [(a, ages[a], a) for a in labels]),
         chart("bar", "Largest church groups", "Someone in several groups is counted in each.", biggest(groups, MOST_BARS)),
         chart("pie", "Members by gender", "", biggest(genders, MOST_SLICES, "Other")),
+        deceased_chart(everyone),
     ]
     if len(branches) > 1:
         found.append(chart("pie", "Members by branch", "", biggest(branches, MOST_SLICES, "Other branches")))

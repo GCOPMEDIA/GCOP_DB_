@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Attendance of one member{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block head %}
+<style>
+    .years { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.75rem; }
+    .years a { display: block; padding: 0.75rem 0.9rem; border: 1px solid var(--field-line); border-radius: 0.6rem; color: var(--text); text-decoration: none; }
+    .years a:hover { background: var(--accent-soft); }
+    .years a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+    .years strong { display: block; font-size: 1.25rem; }
+    .bar { display: block; height: 0.4rem; margin-top: 0.5rem; border-radius: 1rem; background: var(--line); overflow: hidden; print-color-adjust: exact; }
+    .bar i { display: block; height: 100%; background: var(--accent); }
+    .stats.four { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+    .came { color: var(--success); font-weight: 600; }
+    .missed { color: var(--error); font-weight: 600; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><p class="muted">Attendance</p><h1>{{ member.f_name }} {{ member.l_name }}</h1>
+        <p class="muted">{{ member.card_number }}{% if member.church_branch %} · {{ member.church_branch.branch_name }}{% endif %}{% if member.is_deceased %} · Deceased{% endif %}</p></div>
+    <div class="actions"><a class="btn secondary" href="{{ back }}">Back to the list</a>{% if "print_preview" in can_open %}<a class="btn secondary" href="{% url 'print_preview' member.member_id %}">Member details</a>{% endif %}</div>
+</div>
+{% if not chosen %}
+<section class="card"><div class="empty"><h2>No attendance yet</h2><p class="muted">There have been no services for this member to attend since they were registered.</p></div></section>
+{% else %}
+<section class="card">
+    <div><h2>Every year</h2>
+        <p>Came to <strong>{{ total.came }}</strong> of {{ total.held }} service{{ total.held|pluralize }} ({{ total.rate }}%). {% if last_seen %}First seen {{ first_seen|date:"j M Y" }}, last seen {{ last_seen|date:"j M Y" }}{% if away %} ({% if away == "Here today" %}today{% else %}{{ away }} ago{% endif %}){% endif %}.{% else %}Never checked in.{% endif %}</p></div>
+    <nav class="years" aria-label="Choose a year">
+        {% for y in years %}<a href="?year={{ y.year }}&amp;{{ keep }}"{% if y.year == chosen.year %} aria-current="true"{% endif %}><strong>{{ y.year }}</strong>{{ y.came }} of {{ y.held }} <span class="muted small">({{ y.rate }}%)</span><span class="bar" aria-hidden="true"><i style="width: {{ y.rate }}%"></i></span></a>
+        {% endfor %}
+    </nav>
+    {% if least > 1 %}<p class="muted small">Only days with {{ least }} or more check-ins count as a service, as chosen on the list.</p>{% endif %}
+</section>
+<section class="stats four" aria-label="Summary of {{ chosen.year }}">
+    <div class="stat"><strong>{{ chosen.came }}</strong>Came in {{ chosen.year }}</div>
+    <div class="stat"><strong>{{ chosen.missed }}</strong>Missed</div>
+    <div class="stat"><strong>{{ chosen.rate }}%</strong>Attendance</div>
+    <div class="stat"><strong>{{ chosen.usual|default:"–" }}</strong>Usual arrival</div>
+</section>
+<section class="card">
+    <div><h2>{{ chosen.year }} month by month</h2><p class="muted small">Open a month to see each week, day and check-in time.</p></div>
+    {% for month in months %}
+    <details class="picker"{% if forloop.first %} open{% endif %}>
+        <summary>{{ month.name|date:"F" }} <span class="muted small">came {{ month.came }} of {{ month.held }}</span><span class="bar" aria-hidden="true"><i style="width: {{ month.rate }}%"></i></span></summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Week</th><th scope="col">Service day</th><th scope="col">Attendance</th><th scope="col">Checked in</th></tr></thead>
+            <tbody>{% for d in month.days %}
+                <tr><td>{{ d.monday|date:"j M" }} – {{ d.sunday|date:"j M" }}</td><td>{{ d.day|date:"l, j M" }}</td><td>{% if d.time %}<span class="came">✓ Came</span>{% else %}<span class="missed">✗ Missed</span>{% endif %}</td><td>{{ d.time|default:"–" }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </details>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

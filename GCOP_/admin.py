@@ -5,7 +5,7 @@ from django.contrib.auth.forms import UserChangeForm
 from django.contrib.auth.models import Group, User
 
 from .access import ALL_BRANCHES, TASKS, TICK, save_ticks, ticks_for
-from .forms import MemberImageUploadForm
+from .forms import DeathCheck, MemberImageUploadForm
 from .models import *
 
 # Users and groups are managed with Django's own screens, which hide passwords.
@@ -72,9 +72,15 @@ class ChurchPositionsAdmin(admin.ModelAdmin):
     search_fields = ("position_name", "member__f_name", "member__l_name")
 
 
+class RelationsAdminForm(DeathCheck, forms.ModelForm):
+    pass
+
+
 @admin.register(Relations)
 class RelationsAdmin(admin.ModelAdmin):
-    list_display = (SURNAME, OTHER_NAMES, "relationship", "phone_number")
+    form = RelationsAdminForm
+    list_display = (SURNAME, OTHER_NAMES, "relationship", "phone_number", "is_deceased")
+    list_filter = ("is_deceased",)
     search_fields = ("f_name", "l_name", "relationship", "phone_number")
 
     def formfield_for_dbfield(self, field, request, **kwargs):
@@ -155,7 +161,7 @@ class AccessGroupAdmin(NoTicks, GroupAdmin):
     pass
 
 
-class MemberAdminForm(MemberImageUploadForm):
+class MemberAdminForm(DeathCheck, MemberImageUploadForm):
     """All the member's details, with the same photo check as the app."""
     class Meta(MemberImageUploadForm.Meta):
         fields = "__all__"
@@ -164,7 +170,9 @@ class MemberAdminForm(MemberImageUploadForm):
 @admin.register(Member)
 class MemberAdmin(admin.ModelAdmin):
     form = MemberAdminForm
-    list_display = ("member_id", SURNAME, OTHER_NAMES, "phone_number", column("church_id", "Card number"))
+    list_display = ("member_id", SURNAME, OTHER_NAMES, "phone_number", column("church_id", "Card number"),
+                    "is_deceased")
+    list_filter = ("is_deceased",)
     list_display_links = ("member_id", SURNAME)
     search_fields = ("f_name", "l_name", "phone_number", "church_id", "=member_id")
 

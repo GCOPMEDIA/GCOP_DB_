@@ -15,8 +15,8 @@
     <div class="table-wrap"><table>
         <thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
         <tbody>{% for member in members %}
-            <tr data-search="{{ member.card_number }}"><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}</td>
-            <td><div class="actions"><a class="btn secondary" href="{% url 'print_preview' member.member_id %}" aria-label="View {{ member.f_name }} {{ member.l_name }}">View</a>{% if "edit_member" in can_open %}<a class="btn secondary" href="{% url 'edit_member' member.member_id %}" aria-label="Edit {{ member.f_name }} {{ member.l_name }}">Edit</a>{% endif %}</div></td></tr>
+            <tr data-search="{{ member.card_number }}"><td>{{ member.member_id }}</td><td>{{ member.f_name }} {{ member.l_name }}{% if member.is_deceased %} <span class="muted small">(deceased)</span>{% endif %}</td>
+            <td><div class="actions"><a class="btn secondary" href="{% url 'print_preview' member.member_id %}" aria-label="View more about {{ member.f_name }} {{ member.l_name }}">View more</a>{% if "edit_member" in can_open %}<a class="btn secondary" href="{% url 'edit_member' member.member_id %}" aria-label="Edit {{ member.f_name }} {{ member.l_name }}">Edit</a>{% endif %}</div></td></tr>
         {% endfor %}</tbody>
     </table></div>
     {% else %}<p>Check the spelling, or try the phone number instead.</p>{% endif %}

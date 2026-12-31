@@ -203,7 +203,35 @@ class SpouseForm(forms.Form):
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from PIL import Image
-from .models import Branches, Groups, Joinedgroups, Member
+from django.utils import timezone
+from .models import Branches, Groups, Joinedgroups, Member, Relations
+
+
+class DeathCheck:
+    """For forms with is_deceased and date_of_death: the two must agree. The date may be left out."""
+
+    def clean(self):
+        data = super().clean()
+        died, born = data.get("date_of_death"), data.get("date_of_birth")
+        if died and "is_deceased" in data and not data["is_deceased"]:
+            self.add_error("date_of_death", "Choose Yes under “Deceased?” as well, or clear this date.")
+        elif died and died > timezone.localdate():
+            self.add_error("date_of_death", "This date is in the future.")
+        elif died and born and died < born:
+            self.add_error("date_of_death", "This is before the date of birth.")
+        return data
+
+
+def deceased_field(**kwargs):
+    return forms.TypedChoiceField(
+        label="Deceased?", required=False, choices=[(False, "No"), (True, "Yes")],
+        coerce=lambda value: str(value) == "True", empty_value=False, **kwargs)
+
+
+def date_of_death_field(**kwargs):
+    return forms.DateField(
+        label="Date of death", required=False, help_text="Leave this empty if the date is not known.",
+        widget=forms.DateInput(attrs={"type": "date"}), **kwargs)
 
 
 class MemberImageUploadForm(forms.ModelForm):
@@ -252,11 +280,14 @@ class MemberSearchForm(forms.Form):
     phone_num = forms.CharField(label="Phone number", max_length=15, required=False)
 
 
-class EditMemberForm(forms.ModelForm):
+class EditMemberForm(DeathCheck, forms.ModelForm):
     """ModelForm for editing Member instances in the admin UI.
 
     Uses the Member model fields we commonly update in the app.
     """
+
+    is_deceased = deceased_field()
+    date_of_death = date_of_death_field()
 
     class Meta:
         model = Member
@@ -280,6 +311,8 @@ class EditMemberForm(forms.ModelForm):
             "tithe_card_num",
             "date_joined",
             "church_branch",
+            "is_deceased",
+            "date_of_death",
         ]  # every field here must be shown on the page, or saving erases it
         labels = {
             "f_name": "Surname",
@@ -344,6 +377,21 @@ class EditGroupsForm(forms.Form):
         Joinedgroups.objects.bulk_create(
             Joinedgroups(member=self.member, group_id=int(g)) for g in sorted(chosen - self.current)
         )
+
+
+class RelativeForm(DeathCheck, forms.ModelForm):
+    """Records whether one of a member's relatives has died.
+
+    The page also sends back what it first showed, so only what this person
+    changed is saved, and never over someone else's newer change.
+    """
+
+    is_deceased = deceased_field(show_hidden_initial=True)
+    date_of_death = date_of_death_field(show_hidden_initial=True)
+
+    class Meta:
+        model = Relations
+        fields = ["is_deceased", "date_of_death"]
 
 
 class ChildForm(forms.Form):

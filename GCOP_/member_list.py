@@ -5,7 +5,7 @@ from io import BytesIO
 
 from dateutil.relativedelta import relativedelta
 from django import forms
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -71,7 +71,24 @@ SORTS = {
 }
 
 
+# The list of members who have died
+DIED = {
+    "died": ("Date of death", lambda m: m.date_of_death),
+    "died_age": ("Age at death", lambda m: relativedelta(m.date_of_death, m.date_of_birth).years
+                 if m.date_of_death and m.date_of_birth else None),
+}
+_first = ("id", "surname", "names", "gender")
+DECEASED_COLUMNS = {**{k: COLUMNS[k] for k in _first}, **DIED,
+                    **{k: v for k, v in COLUMNS.items() if k not in (*_first, "age")}}
+DECEASED_USUAL_COLUMNS = ["surname", "names", "gender", "died", "died_age", "branch", "groups"]
+DECEASED_SORTS = {
+    "died": ("Latest death first", [F("date_of_death").desc(nulls_last=True), "f_name", "l_name"]),
+    **{k: SORTS[k] for k in ("name", "branch")},
+}
+
+
 class MemberListForm(forms.Form):
+    deceased, sorts = False, SORTS  # living members only: see DeceasedListForm
     ticks = forms.CheckboxSelectMultiple
     branch = forms.MultipleChoiceField(label="Church branch", required=False, widget=ticks)
     group = forms.MultipleChoiceField(label="Church groups", required=False, widget=ticks)
@@ -119,7 +136,7 @@ class MemberListForm(forms.Form):
                  for n in ("branch", "group", "gender", "marital", "baptised")]
         if self.branches is not None and not self.cleaned_data["branch"]:
             found[0] = (found[0][0], [name for _, name in self.fields["branch"].choices])
-        start, end = self.cleaned_data["age_from"], self.cleaned_data["age_to"]
+        start, end = self.cleaned_data.get("age_from"), self.cleaned_data.get("age_to")
         if start is not None and end is not None:
             found.append(("Age", [f"{start} to {end}"]))
         elif start is not None:
@@ -131,9 +148,21 @@ class MemberListForm(forms.Form):
         return [(heading, values) for heading, values in found if values]
 
 
+class DeceasedListForm(MemberListForm):
+    """The same filters, for members who have died."""
+    deceased, sorts = True, DECEASED_SORTS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sort"].choices = [(k, v[0]) for k, v in self.sorts.items()]
+        self.fields["columns"].choices = [(k, v[0]) for k, v in DECEASED_COLUMNS.items()]
+        del self.fields["age_from"], self.fields["age_to"]  # these are about today's age
+
+
 def find_members(form):
+    """Living members, or the deceased ones for a DeceasedListForm."""
     data = form.cleaned_data
-    members = Member.objects.select_related("church_branch")
+    members = Member.objects.select_related("church_branch").filter(is_deceased=form.deceased)
     if form.branches is not None:
         members = members.filter(church_branch__in=form.branches)
     if data["branch"]:
@@ -151,11 +180,11 @@ def find_members(form):
     if data["baptised"]:
         members = members.filter(baptism_status=data["baptised"] == "yes")
     today = timezone.localdate()
-    if data["age_from"] is not None:
+    if data.get("age_from") is not None:
         members = members.filter(date_of_birth__lte=today - relativedelta(years=data["age_from"]))
-    if data["age_to"] is not None:
+    if data.get("age_to") is not None:
         members = members.filter(date_of_birth__gt=today - relativedelta(years=data["age_to"] + 1))
-    members = list(members.order_by(*SORTS.get(data["sort"], SORTS["name"])[1], "member_id"))
+    members = list(members.order_by(*form.sorts.get(data["sort"], SORTS["name"])[1], "member_id"))
 
     groups, positions = {}, {}
     for member, name in Joinedgroups.objects.filter(group__isnull=False).order_by(
@@ -191,8 +220,9 @@ def shown(value):
     return "" if value is None else str(value)
 
 
-def describe(filters):
-    return " · ".join(f"{heading}: {', '.join(values)}" for heading, values in filters) or "All members"
+def describe(filters, about="member"):
+    return " · ".join(f"{heading}: {', '.join(values)}" for heading, values in filters) or (
+        "All deceased members" if about == "deceased" else "All members")
 
 
 def file_name(filters, kind, about="member"):
@@ -213,7 +243,7 @@ def excel(headings, rows, filters, about="member"):
     sheet.title = "Members"
     today = timezone.localdate()
     sheet["A1"], sheet["A1"].font = f"GCOP {about} list", Font(bold=True, size=14)
-    put(sheet["A2"], describe(filters))
+    put(sheet["A2"], describe(filters, about))
     put(sheet["A3"], f"{len(rows)} member{'' if len(rows) == 1 else 's'}, {shown(today)}")
     for column, heading in enumerate(headings, 1):
         cell = sheet.cell(5, column, heading)
@@ -346,7 +376,7 @@ def pdf(headings, rows, filters, about="member"):
     page.set_font("DejaVu", "B", 15)
     page.cell(0, 8, f"GCOP {about} list", ln=True)
     page.set_font("DejaVu", "", 9)
-    page.multi_cell(0, 5, describe(filters))
+    page.multi_cell(0, 5, describe(filters, about))
     page.cell(0, 5, f"{len(rows)} member{'' if len(rows) == 1 else 's'}, {shown(timezone.localdate())}", ln=True)
     page.ln(3)
     write(headings, bold=True)

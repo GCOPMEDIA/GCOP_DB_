@@ -13,7 +13,7 @@ log.setLevel(logging.INFO)
 
 SKIP = {"still_here", "jsi18n"}  # sent by the page itself, not by a person
 NAMES = dict(MENU) | {
-    "login_": "Login page", "print_preview": "Member details", "edit_member": "Edit member",
+    "deceased_members": "Deceased members", "member_attendance": "Attendance of one member", "login_": "Login page", "print_preview": "Member details", "edit_member": "Edit member",
     "card_details": "ID card", "download_pdf": "Member form (PDF)", "check_id": "Scanned card",
     "upload_member_image": "Member photo", "print_attendance": "Attendance (PDF)",
     "registration_checklist": "Registration checklist", "registration_complete": "Registration complete",

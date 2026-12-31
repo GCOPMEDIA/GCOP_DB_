@@ -27,7 +27,9 @@ MEMBERS = {
     "download_pdf",
     "card_details",
     "member_list",
+    "deceased_members",
     "attendance_list",
+    "member_attendance",
 }
 ATTENDANCE = {
     "qr_code",
@@ -37,6 +39,7 @@ ATTENDANCE = {
     "print_attendance",
 }
 PRINTING = {"to_print"}
+ATTENDANCE_LIST = {"attendance_list", "member_attendance"}  # the list, and one person's attendance
 ALL_PAGES = EVERYONE | REGISTER | PHOTOS | MEMBERS | ATTENDANCE | PRINTING
 
 # Not pages: what else a group may do
@@ -54,7 +57,7 @@ BRANCH_ROLES = {
     "Admin": REGISTER | PHOTOS | MEMBERS | PRINTING | FILES | (ATTENDANCE - {"attendance-mercy-temple"}),
     "Registrants": REGISTER,
     "Details edit": MEMBERS | FILES,
-    "Attendance list only": {"attendance_list"},
+    "Attendance list only": ATTENDANCE_LIST,
 }
 
 FIND = {"member_form_view", "users_search_view", "print_preview"}
@@ -65,13 +68,13 @@ TASKS = {
     "register": ("Register member", REGISTER),
     "find": ("Find member: view a member's details", FIND),
     "edit": ("Edit member details (includes Find member)", FIND | {"edit_member"}),
-    "member_list": ("Member list: view and download", {"member_list"}),
+    "member_list": ("Member list and deceased members: view and download", {"member_list", "deceased_members"}),
     "photos": ("Missing photos: add or change photos", PHOTOS),
     "printing": ("To print: download member forms and ID cards", PRINTING | {"download_pdf", "card_details"}),
     "scan": ("Scan QR: record attendance", {"qr_code", "check_id"}),
     "attendance": ("Attendance: view and download today's attendance", {"attendance", "print_attendance"}),
-    "attendance_list": ("Attendance list: view only", {"attendance_list"}),
-    "attendance_files": ("Attendance list: view and download", {"attendance_list"} | FILES),
+    "attendance_list": ("Attendance list: view only", ATTENDANCE_LIST),
+    "attendance_files": ("Attendance list: view and download", ATTENDANCE_LIST | FILES),
 }
 
 # Ticks are kept as Django permissions given to the person, with these codes:

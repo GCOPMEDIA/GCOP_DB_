@@ -25,6 +25,7 @@ from .forms import (
     EditMemberForm,
     EditGroupsForm,
     ChildForm,
+    RelativeForm,
 )
 from django.shortcuts import get_object_or_404
 from .utils import *
@@ -38,7 +39,7 @@ from .auth import WAIT_MINUTES, is_locked
 from .charts import charts_for
 from .checklist import checklist_pdf
 from .history import plain, readable, record_change, seal, snapshot, unseal
-from .models import Joinedgroups, MemberChange, Relations
+from .models import ChurchPositions, Joinedgroups, MemberChange, Relations
 from .online import people_online
 from . import attendance_list as absences
 from . import member_list as lists
@@ -103,7 +104,7 @@ def login_(request):
 @login_required(login_url="/", redirect_field_name="next")
 def dashboard(request):
     today = timezone.localdate()
-    members = own_branch(request, Member.objects.all())
+    members = own_branch(request, Member.objects.filter(is_deceased=False))
     present = own_branch(request, Attendance.objects.all(), "member__church_branch")
     return render(
         request,
@@ -249,6 +250,36 @@ def member_form(request, *args, **kwargs):
     return EditMemberForm(*args, branches=branches_for(request.user, "edit_member"), **kwargs)
 
 
+def relative_forms(member, data=None, lock=False):
+    """One small form for each of the member's relatives."""
+    rows = Relations.objects.filter(member_id=member.pk).order_by("pk")
+    if lock:
+        rows = rows.select_for_update()
+    return [RelativeForm(data, instance=r, prefix=f"relative-{r.pk}") for r in rows]
+
+
+def save_relatives(request, member):
+    relatives = relative_forms(member, request.POST, lock=True)
+    if not all([form.is_valid() for form in relatives]):  # a list, so every mistake is marked
+        messages.error(request, "Relatives not saved: some answers need fixing. They are marked below.")
+        return edit_page(request, member, relatives=relatives)
+    changes = []
+    for form in relatives:
+        if not form.has_changed():
+            continue
+        person = f"{form.instance.f_name} {form.instance.l_name}"
+        for name in form.changed_data:
+            field = form.fields[name]
+            before, after = plain(form.initial[name]), plain(form.cleaned_data[name])
+            if before != after:
+                changes.append((f"{person}: {field.label}", readable(field, before), readable(field, after)))
+        form.save()
+    if changes:
+        record_change(request, member, "Edited relatives", changes)
+    messages.success(request, "Relatives saved.")
+    return redirect("edit_member", member_id=member.pk)
+
+
 def edit_page(request, member, token=None, status=200, **forms):
     form = forms.get("form") or member_form(request, instance=member)
     form_1 = forms.get("form_1") or EditGroupsForm(member=member)
@@ -267,9 +298,7 @@ def edit_page(request, member, token=None, status=200, **forms):
             "child_form": forms.get("child_form") or ChildForm(),
             "token": token,
             "conflicts": forms.get("conflicts"),
-            "member_children": Relations.objects.filter(
-                member_id=member.pk, relationship="Child"
-            ),
+            "relatives": forms.get("relatives") or relative_forms(member),
             "member": member,
         },
         status=status,
@@ -305,6 +334,9 @@ def edit_details(request, member_id):
         record_change(request, member, "Added a child", [("Child", "blank", name)])
         messages.success(request, "Child added.")
         return redirect("edit_member", member_id=member_id)
+
+    if "save_relatives" in request.POST:
+        return save_relatives(request, member)
 
     saved = snapshot(
         member_form(request, instance=member), EditGroupsForm(member=member)
@@ -367,7 +399,7 @@ from .models import Member
 
 @login_required(login_url="/", redirect_field_name="next")
 def members_without_images(request):
-    members = own_branch(request, Member.objects.filter(member_image__isnull=True))
+    members = own_branch(request, Member.objects.filter(member_image__isnull=True, is_deceased=False))
     return render(request, "members_without_images.html", {"members": members})
 
 
@@ -424,11 +456,51 @@ def member_form_view(request):
 from django.http import HttpResponse
 
 
+def all_details(member):
+    """Everything recorded about a member: [(heading, [(label, value)])]. Relatives are shown separately."""
+    groups = Joinedgroups.objects.filter(member=member, group__isnull=False).order_by("group__group_name")
+    positions = ChurchPositions.objects.filter(member=member).order_by("pk")
+    m, shown, yes_no = member, lists.shown, lists.yes_no
+    age = lists.age(m.date_of_birth) if not m.is_deceased else None
+    personal = [
+        ("Surname", m.f_name), ("Other names", m.l_name), ("Gender", lists.tidy(m.gender).capitalize()),
+        ("Date of birth", shown(m.date_of_birth) + (f" (age {age})" if age is not None else "")),
+        ("Marital status", lists.tidy(m.marital_status).capitalize()), ("Occupation", m.occupation),
+        ("Hometown", m.hometown), ("Deceased", yes_no(m.is_deceased)),
+    ]
+    if m.is_deceased:
+        personal.append(("Date of death", shown(m.date_of_death)))
+    return [
+        ("Personal details", personal),
+        ("Contact", [
+            ("Phone number", m.phone_number), ("Emergency contact number", m.emergency_num),
+            ("Next of kin", m.nxt_of_kin), ("Place of residence", m.place_of_residence),
+            ("Ghana Post address", m.address),
+        ]),
+        ("Church", [
+            ("Card number", m.card_number), ("Church branch", m.church_branch and m.church_branch.branch_name),
+            ("Date joined GCOP", shown(m.date_joined)),
+            ("Groups joined", ", ".join(groups.values_list("group__group_name", flat=True))),
+            ("Position held", ", ".join(positions.values_list("position_name", flat=True))),
+            ("Baptized", yes_no(m.baptism_status)), ("Baptized at GCOP", yes_no(m.baptist_at_gcop)),
+            ("Welfare card number", m.welfare_card_num), ("Tithe and dues card number", m.tithe_card_num),
+            ("Brief history", m.history),
+        ]),
+        ("Record", [
+            ("Registered on", shown(lists.registered_on(m))), ("Registered by", m.registered_by),
+            ("Form downloaded", yes_no(m.is_printed)),
+        ]),
+    ]
+
+
 @login_required(login_url="/", redirect_field_name="next")
 def print_view(request, member_id):
     member = get_object_or_404(own_branch(request, Member.objects.all()), member_id=member_id)
     history = MemberChange.objects.filter(member_id=member.pk)[:20]
-    return render(request, "print_view.html", {"member": member, "history": history})
+    return render(request, "print_view.html", {
+        "member": member, "history": history, "sections": all_details(member),
+        "relatives": Relations.objects.filter(member_id=member.pk).order_by("pk"),
+    })
 
     # Handle member not found
 
@@ -507,7 +579,7 @@ def card_details(request, member_id):
 @login_required(login_url="/", redirect_field_name="next")
 def to_print(request):
     members = own_branch(
-        request, Member.objects.filter(is_printed=False, member_image__isnull=False)
+        request, Member.objects.filter(is_printed=False, member_image__isnull=False, is_deceased=False)
     )
 
     return render(request, "to_print.html", {"members": members})
@@ -542,6 +614,16 @@ def check_id(request):
             ).first()
     if not person:
         return JsonResponse({"exists": False})
+    if person.is_deceased:
+        return JsonResponse(
+            {
+                "exists": True,
+                "refused": True,
+                "message": "This member is recorded as deceased. Attendance was not recorded.",
+                "first_name": person.f_name,
+                "last_name": person.l_name,
+            }
+        )
 
     with transaction.atomic():
         # Lock the member so scans on two devices are handled one after the other
@@ -676,9 +758,11 @@ def show_list(request, form, table, about, page):
             reply["Content-Disposition"] = f'attachment; filename="{lists.file_name(filters, kind, about)}"'
             return reply
         page |= {
-            "headings": headings, "total": len(rows), "description": lists.describe(filters),
+            "headings": headings, "total": len(rows), "description": lists.describe(filters, about),
             "rows": [[lists.shown(v) for v in row] for row in rows[:100]],
         }
+        if "people" in page:  # so each row can link to the member's details
+            page["linked"] = list(zip(page["people"], page["rows"]))
     return render(request, "member_list.html", page)
 
 
@@ -691,6 +775,24 @@ def member_list(request):
         "simple": [form[n] for n in ("gender", "marital", "baptised", "age_from", "age_to", "sort")],
         "ticked": [form[n] for n in ("branch", "group", "columns")],
     })
+
+
+@never_cache
+@login_required(login_url="/", redirect_field_name="next")
+def deceased_members(request):
+    """Members who have died. They are left out of the other lists."""
+    form = lists.DeceasedListForm(request.GET or {"columns": lists.DECEASED_USUAL_COLUMNS, "sort": "died"},
+                                  branches=branches_for(request.user, "deceased_members"))
+    page = {
+        "simple": [form[n] for n in ("gender", "marital", "baptised", "sort")],
+        "ticked": [form[n] for n in ("branch", "group", "columns")],
+    }
+
+    def table():
+        page["people"] = [m for m in lists.find_members(form) if lists.matches(m, form.cleaned_data["search"])]
+        return lists.table(form, page["people"], lists.DECEASED_COLUMNS)
+
+    return show_list(request, form, table, "deceased", page)
 
 
 @never_cache
@@ -710,9 +812,33 @@ def attendance_list(request):
 
     def table():
         people, page["summary"] = absences.find_people(form)
+        page["people"] = [m for m in people if lists.matches(m, form.cleaned_data["search"])]
+        last, today = form.dates()[1], timezone.localdate()
+        page["person_query"] = urlencode({  # opens the same year, and leads back to this same list
+            "year": min(last or today, today).year, "least": form.cleaned_data["least"] or 1,
+            "list": request.GET.urlencode()})
         return lists.table(form, people, absences.COLUMNS)
 
     return show_list(request, form, table, "attendance", page)
+
+
+@never_cache
+@login_required(login_url="/", redirect_field_name="next")
+def member_attendance(request, member_id):
+    """One person's attendance, year by year."""
+    member = get_object_or_404(own_branch(request, Member.objects.all()), member_id=member_id)
+
+    def number(name):
+        text = request.GET.get(name, "")
+        return int(text) if re.fullmatch(r"[0-9]{1,4}", text) else None
+
+    back = request.GET.get("list", "")
+    least = number("least") or 1
+    return render(request, "member_attendance.html", {
+        "member": member, "least": least, **absences.one_person(member, number("year"), least),
+        "keep": urlencode({"least": least, "list": back}),
+        "back": reverse("attendance_list") + (f"?{back}" if back else ""),
+    })
 
 
 def total_members(request):

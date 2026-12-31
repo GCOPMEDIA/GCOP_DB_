@@ -174,11 +174,9 @@ def local(moment):
     return timezone.localtime(moment).replace(tzinfo=None) if timezone.is_aware(moment) else moment
 
 
-def find_people(form):
-    """(members to list, summary of everyone who matches the member filters)."""
-    data, today = form.cleaned_data, timezone.localdate()
-    first, last = form.dates()
-    scans, crowd = defaultdict(dict), Counter()  # member -> day -> first time; (branch, day) -> people
+def read_scans():
+    """(member -> day -> first check-in time, (branch, day) -> how many people came)."""
+    scans, crowd = defaultdict(dict), Counter()
     for member, branch, moment in Attendance.objects.exclude(scanned_at=None).order_by(
             "scanned_at").values_list("member", "member__church_branch", "scanned_at"):
         moment = local(moment)
@@ -187,6 +185,26 @@ def find_people(form):
             crowd[branch, moment.date()] += 1
             if branch is not None:
                 crowd[None, moment.date()] += 1  # members without a branch are measured against every service
+    return scans, crowd
+
+
+def expected_days(m, mine, attended, services):
+    """The services this member could have come to: none from before they were registered."""
+    known = lists.registered_on(m)
+    since = min([known, *mine]) if known else None
+    # Being there always counts, even on a day too small to be a service
+    return {d for d in services if not since or d >= since} | attended
+
+
+def percent(came, held):
+    return max(int(100 * came / held), 1 if came else 0) if held else None
+
+
+def find_people(form):
+    """(members to list, summary of everyone who matches the member filters)."""
+    data, today = form.cleaned_data, timezone.localdate()
+    first, last = form.dates()
+    scans, crowd = read_scans()
     services = defaultdict(set)
     for (branch, day), number in crowd.items():
         if number >= (data["least"] or 1) and (not data["weekday"] or day.weekday() == int(data["weekday"])):
@@ -199,19 +217,14 @@ def find_people(form):
     for m in everyone:
         mine = scans.get(m.pk, {})
         attended = {d for d in mine if not data["weekday"] or d.weekday() == int(data["weekday"])}
-        known = lists.registered_on(m)
-        since = min([known, *mine]) if known else None
-        # Being there always counts, even on a day too small to be a service
-        expected = {d for d in services[m.church_branch_id] if not since or d >= since} | attended
+        expected = expected_days(m, mine, attended, services[m.church_branch_id])
         m.visits = [mine[d] for d in sorted(attended) if in_period(d)]
         m.held = sum(in_period(d) for d in expected)
         days |= {d for d in expected & services[m.church_branch_id] if in_period(d)}
         m.last_seen = max(mine, default=None)
         m.years = sorted({d.year for d in mine})
         m.missed_in_a_row = sum(not m.last_seen or d > m.last_seen for d in expected)
-        m.rate = int(100 * len(m.visits) / m.held) if m.held else None
-        if m.visits and not m.rate:
-            m.rate = 1
+        m.rate = percent(len(m.visits), m.held)
         m.often = next((k for k, v in OFTEN.items() if m.rate >= v[1]), None) if m.held else None
 
     def wanted(m):
@@ -234,6 +247,42 @@ def find_people(form):
     return people, {
         "services": len(days), "came": sum(bool(m.visits) for m in everyone),
         "missed": sum(bool(m.held and not m.visits) for m in everyone),
+    }
+
+
+def one_person(m, year=None, least=1):
+    """One member's attendance: a summary of every year, and the chosen year month by month."""
+    scans, crowd = read_scans()
+    mine, today = scans.get(m.pk, {}), timezone.localdate()
+    services = {day for (branch, day), number in crowd.items() if branch == m.church_branch_id and number >= least}
+    if m.is_deceased:  # nobody is absent after they died
+        end = m.date_of_death or max(mine, default=None)
+        services = {d for d in services if end and d <= end}
+    expected = expected_days(m, mine, set(mine), services)
+
+    def summary(days):
+        came = sum(d in mine for d in days)
+        return {"held": len(days), "came": came, "missed": len(days) - came, "rate": percent(came, len(days))}
+
+    years = [{"year": y, **summary([d for d in expected if d.year == y])}
+             for y in sorted({d.year for d in expected}, reverse=True)]
+    chosen = next((y for y in years if y["year"] == year), years[0] if years else None)
+    months = []
+    if chosen:
+        for number in range(12, 0, -1):
+            days = sorted((d for d in expected if (d.year, d.month) == (chosen["year"], number)), reverse=True)
+            if days:
+                months.append({"name": date(chosen["year"], number, 1), **summary(days), "days": [{
+                    "day": d, "time": clock(mine[d]) if d in mine else "",
+                    "monday": d - timedelta(days=d.weekday()), "sunday": d + timedelta(days=6 - d.weekday()),
+                } for d in days]})
+        m.visits = [t for d, t in mine.items() if d.year == chosen["year"]]
+        chosen["usual"] = usual_time(m)
+    last = max(mine, default=None)
+    return {
+        "years": years, "chosen": chosen, "months": months, "total": summary(expected),
+        "first_seen": min(mine, default=None), "last_seen": last,
+        "away": how_long(last, today) if last and not m.is_deceased else "",
     }
 
 

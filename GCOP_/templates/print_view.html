@@ -4,26 +4,41 @@
 {% block content %}
 <div class="page-head">
     <div><p class="muted">Member {{ member.member_id }}</p><h1>{{ member.f_name }} {{ member.l_name }}</h1></div>
-    {% if "edit_member" in can_open %}<a class="btn secondary" href="{% url 'edit_member' member.member_id %}">Edit</a>{% endif %}
+    <div class="actions">{% if "member_attendance" in can_open %}<a class="btn secondary" href="{% url 'member_attendance' member.member_id %}">Attendance</a>{% endif %}{% if "edit_member" in can_open %}<a class="btn secondary" href="{% url 'edit_member' member.member_id %}">Edit</a>{% endif %}</div>
 </div>
+{% if member.is_deceased %}<p class="notice"><strong>Deceased.</strong> {% if member.date_of_death %}Died on {{ member.date_of_death|date:"j F Y" }}.{% else %}The date of death is not recorded.{% endif %}</p>{% endif %}
 <section class="card">
     {% if member.member_image %}<img class="member-photo" src="{{ member.member_image.url }}" alt="Photo of {{ member.f_name }} {{ member.l_name }}">
     {% else %}<p class="muted">No photo yet.{% if "upload_member_image" in can_open %} <a href="{% url 'upload_member_image' member.member_id %}">Add photo</a>{% endif %}</p>{% endif %}
-    <dl class="details">
-        <dt>Phone number</dt><dd>{{ member.phone_number|default:"Not recorded" }}</dd>
-        <dt>Church branch</dt><dd>{{ member.church_branch.branch_name|default:"Not recorded" }}</dd>
-        <dt>Date joined</dt><dd>{{ member.date_joined|default:"Not recorded" }}</dd>
-        <dt>Date of birth</dt><dd>{{ member.date_of_birth|default:"Not recorded" }}</dd>
-        <dt>Marital status</dt><dd>{{ member.marital_status|capfirst|default:"Not recorded" }}</dd>
-        <dt>Ghana Post address</dt><dd>{{ member.address|default:"Not recorded" }}</dd>
-        <dt>Hometown</dt><dd>{{ member.hometown|default:"Not recorded" }}</dd>
-        <dt>Brief history</dt><dd>{{ member.history|default:"Not recorded" }}</dd>
+</section>
+{% for heading, rows in sections %}
+<section class="card">
+    <h2>{{ heading }}</h2>
+    <dl class="details">{% for label, value in rows %}
+        <dt>{{ label }}</dt><dd>{{ value|default:"Not recorded"|linebreaksbr }}</dd>{% endfor %}
     </dl>
+</section>
+{% endfor %}
+<section class="card">
+    <h2>Relatives</h2>
+    {% if relatives %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Relationship</th><th scope="col">Phone number</th><th scope="col">GCOP member</th><th scope="col">Deceased</th></tr></thead>
+        <tbody>{% for r in relatives %}
+            <tr><td>{{ r.f_name }} {{ r.l_name }}</td><td>{{ r.relationship|capfirst|default:"–" }}</td><td>{{ r.phone_number|default:"–" }}</td><td>{{ r.is_member|yesno:"Yes,No,–" }}</td><td>{% if r.is_deceased %}Yes{% if r.date_of_death %}, {{ r.date_of_death|date:"j M Y" }}{% endif %}{% else %}No{% endif %}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">No relatives recorded.</p>{% endif %}
+</section>
+{% if "download_pdf" in can_open or "card_details" in can_open %}
+<section class="card">
+    <h2>Print</h2>
     <div class="actions">
         {% if "download_pdf" in can_open %}<a class="btn" href="{% url 'download_pdf' member.member_id %}">Download form (PDF)</a>{% endif %}
-        {% if "card_details" in can_open %}<a class="btn secondary" href="{% url 'card_details' member.member_id %}">ID card</a>{% endif %}
+        {% if "card_details" in can_open and not member.is_deceased %}<a class="btn secondary" href="{% url 'card_details' member.member_id %}">ID card</a>{% endif %}
     </div>
 </section>
+{% endif %}
 <section class="card">
     <h2>History</h2>
     {% for change in history %}

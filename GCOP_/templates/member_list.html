@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ about|capfirst }} list{% endblock %}
+{% block title %}{% if about == "deceased" %}Deceased members{% else %}{{ about|capfirst }} list{% endif %}{% endblock %}
+{% block head %}{% if about == "attendance" %}<style>#preview tbody tr { cursor: pointer; }</style>{% endif %}{% endblock %}
 {% block content %}
-<div><h1>{{ about|capfirst }} list</h1><p class="muted">{% if shortcuts %}See who came, who did not, and how to reach them.{% else %}Choose who to include and what to show, then download the list.{% endif %}</p></div>
+<div class="page-head"><div><h1>{% if about == "deceased" %}Deceased members{% else %}{{ about|capfirst }} list{% endif %}</h1><p class="muted">{% if about == "deceased" %}Members who have died. They are left out of the other lists. To add or remove someone, edit their details.{% elif shortcuts %}See who came, who did not, and how to reach them. Click a person to see their weeks and times.{% else %}Choose who to include and what to show, then download the list.{% endif %}</p></div>
+    {% if about == "member" and "deceased_members" in can_open %}<a class="btn secondary" href="{% url 'deceased_members' %}">Deceased members</a>
+    {% elif about == "deceased" and "member_list" in can_open %}<a class="btn secondary" href="{% url 'member_list' %}">Member list</a>{% endif %}
+</div>
 {% if shortcuts %}<nav class="actions" aria-label="Ready-made lists">{% for label, query in shortcuts %}<a class="btn secondary" href="?{{ query }}">{{ label }}</a>{% endfor %}</nav>{% endif %}
 <form id="list-form" class="card" method="get">
     <div class="fields three">
@@ -45,8 +49,10 @@
         </div>{% endif %}
     </div>
     <div class="table-wrap"><table>
-        <thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
-        <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value|default:"–" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        <thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}{% if about == "deceased" and "print_preview" in can_open %}<th scope="col">Details</th>{% endif %}</tr></thead>
+        <tbody>{% if about == "attendance" %}{% for member, row in linked %}<tr>{% for value in row %}<td>{% if forloop.counter == 2 %}<a href="{% url 'member_attendance' member.member_id %}?{{ person_query }}" aria-label="Attendance of {{ member.f_name }} {{ member.l_name }}">{{ value|default:"View" }}</a>{% else %}{{ value|default:"–" }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+        {% elif linked %}{% for member, row in linked %}<tr>{% for value in row %}<td>{{ value|default:"–" }}</td>{% endfor %}{% if "print_preview" in can_open %}<td><a class="btn secondary" href="{% url 'print_preview' member.member_id %}" aria-label="View {{ member.f_name }} {{ member.l_name }}">View</a></td>{% endif %}</tr>{% endfor %}
+        {% else %}{% for row in rows %}<tr>{% for value in row %}<td>{{ value|default:"–" }}</td>{% endfor %}</tr>{% endfor %}{% endif %}</tbody>
     </table></div>
     {% if total > rows|length %}<p class="muted">Showing the first {{ rows|length }}. {% if can_download != False %}The downloads include all {{ total }}.{% else %}Use the filters to see the others.{% endif %}</p>{% endif %}
     {% endif %}
@@ -101,6 +107,11 @@
             if (!all && !none) return;
             boxes(all || none).forEach(b => { b.checked = !!all; });
             soon();
+        });
+        // Attendance: anywhere on a row opens that person, unless text is being selected
+        document.addEventListener("click", event => {
+            const link = event.target.closest("#preview tbody tr")?.querySelector("a[href*='/attendance-list/']");
+            if (link && !event.target.closest("a") && !String(getSelection())) link.click();
         });
         // Attendance: show only the date boxes that fit the choice
         const when = form.querySelector("[name=when]");
